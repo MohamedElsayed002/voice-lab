@@ -83,15 +83,18 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
       voice_id: values.voiceId,
       language: values.language,
       provider: values.provider,
-      metadata: {
-        "exaggeration": values.exaggeration,
-        "min_p": values.min_p,
-        "top_p": values.top_p,
-        "cfg_weight": values.cfg_weight,
-        "temperature": values.temperature,
-        "repetition_penalty": values.repetition_penalty,
-      }
+      ...(values.provider !== "openai" ? {
+        metadata: {
+          exaggeration: values.exaggeration,
+          min_p: values.min_p,
+          top_p: values.top_p,
+          cfg_weight: values.cfg_weight,
+          temperature: values.temperature,
+          repetition_penalty: values.repetition_penalty,
+        },
+      } : {}),
     }
+    
     generateTextMutate(payload, {
       onSuccess: (data) => {
         setAudioUrl(data.audio_url)

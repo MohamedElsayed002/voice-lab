@@ -27,7 +27,6 @@ from botocore.exceptions import BotoCoreError, ClientError
 from app.exceptions.handlers import ServiceUnavailableException
 
 from collections.abc import Callable
-from app.providers.openai.provider import openai_voices
 
 class GenerationService:
     def __init__(
@@ -52,13 +51,17 @@ class GenerationService:
         user_id: str,
     ):
         self._validate(request)
-        provider = self.provider_factory(request.provider)
+        provider = self.provider_factory(request.provider.strip().lower())
         capabilities = provider.capabilities()
 
         if not capabilities.supports_voice_cloning and not capabilities.supports_predefined_voices:
             raise InvalidRequestError(
                 "This provider does not support voice references or preset voices."
             )
+
+        if capabilities.supports_voice_cloning:
+            if not request.voice_id:
+                raise InvalidRequestError("Custom voice must be selected")
 
         if request.language.lower() not in capabilities.supported_languages:
             raise InvalidRequestError(f"Unsupported language: {request.language}")
@@ -76,7 +79,7 @@ class GenerationService:
             voice_name = voice.name if hasattr(voice, "name") else voice["name"]
             provider_voice = None
         else:
-            if request.voice_id not in openai_voices:
+            if request.voice_id not in capabilities.predefined_voices:
                 raise InvalidRequestError("Unsupported OpenAI voice.")
             reference_audio = None
             generation_voice_id = None
@@ -99,8 +102,7 @@ class GenerationService:
             top_k=request.metadata.get("top_k", 1000),
             repetition_penalty=request.metadata.get("repetition_penalty", 1.2),
             status=VisibilityStatus.PRIVATE,
-            provider=request.provider
-            # provider=provider.__class__.__name__
+            provider=request.provider.strip().lower()
         )
 
         self.db.add(record)
@@ -113,6 +115,7 @@ class GenerationService:
 
         try:
             if reference_audio is None:
+                # OpenAI
                 result = await provider.generate(
                     text=request.text,
                     voice_reference=provider_voice,
@@ -120,6 +123,7 @@ class GenerationService:
                     metadata=request.metadata
                 )
             else:
+                # Other Providers Supports Voice cloning
                 with TemporaryDirectory(prefix="voice-reference-") as temp_dir:
                     reference_path = Path(temp_dir) / "reference.wav"
                     reference_path.write_bytes(reference_audio)

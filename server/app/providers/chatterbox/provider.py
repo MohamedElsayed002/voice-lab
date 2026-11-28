@@ -41,6 +41,7 @@ class ChatterboxTTSProvider(TTSProvider):
             supported_languages=tuple(
                 ChatterboxMultilingualTTS.get_supported_languages()
             ),
+            predefined_voices=(),
         )
 
     def _generate_sync(

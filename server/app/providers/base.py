@@ -21,6 +21,7 @@ class TTSCapabilities:
     supports_voice_cloning: bool 
     supports_predefined_voices: bool 
     supported_languages: tuple[str, ...]
+    predefined_voices: tuple[str, ...]
 
 
 class TTSProvider(ABC):

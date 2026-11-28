@@ -70,7 +70,7 @@ export async function getUserCustomVoice(voiceId: string) {
 
 
 
-export async function generateTTS(voice_id: string, language: string,provider: string, text: string, metadata: VoiceMetadata) {
+export async function generateTTS(voice_id: string, language: string,provider: string, text: string, metadata?: VoiceMetadata) {
   const token = await getApiAccessToken()
   if (!token) throw new Error("Sign in to generate speech.")
   const { data, response, error } = await api.POST("/generation", {
@@ -82,7 +82,7 @@ export async function generateTTS(voice_id: string, language: string,provider: s
       voice_id,
       provider,
       text,
-      metadata
+      ...(metadata && { metadata }),
     },
   })
 

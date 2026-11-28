@@ -487,18 +487,17 @@ export interface components {
             /** Repetition Penalty */
             repetition_penalty: number;
             status: components["schemas"]["VisibilityStatus"];
+            /** Provider */
+            provider: string;
         };
         /** GenerationRequest */
         GenerationRequest: {
             /** Text */
             text: string;
-            /**
-             * Voice Id
-             * @default default
-             */
-            voice_id: string;
+            /** Voice Id */
+            voice_id?: string | null;
             /** Provider */
-            provider?: string | null;
+            provider: string;
             /**
              * Language
              * @default en

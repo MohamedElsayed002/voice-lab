@@ -35,7 +35,8 @@ class ChatterboxTurboTTSProvider(TTSProvider):
         return TTSCapabilities(
             supports_voice_cloning=True,
             supports_predefined_voices=False,
-            supported_languages=("en",)
+            supported_languages=("en",),
+            predefined_voices=(),
         )
 
     def _generate_sync(

@@ -6,7 +6,7 @@ from app.schema.visibility import VisibilityStatus
 class GenerationRequest(BaseModel):
     text: str = Field(..., min_length=1)
     voice_id: str | None = None
-    provider: str | None = None
+    provider: str
     language: str = "en"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -25,6 +25,7 @@ class GenerationHistoryItem(BaseModel):
     top_k: int
     repetition_penalty: float
     status: VisibilityStatus
+    provider: str
 
 
 class GenerationHistoryResponse(BaseModel):

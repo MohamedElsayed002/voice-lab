@@ -7,6 +7,7 @@ export const History = () => {
   const t = useTranslations("TextToSpeech")
   const { data, isLoading, error } = useGetUserHistory()
 
+
   return (
     <div className="space-y-3">
       <h2 className="text-sm font-semibold">{t("historyTitle")}</h2>
@@ -22,12 +23,31 @@ export const History = () => {
       {data && data.length > 0 && (
         <ul className="space-y-3">
           {data.map((item) => (
-            <li key={item.id} className="space-y-2 rounded-lg border p-3">
-              <p className="text-sm font-medium">{item.voice_name}</p>
-              <p className="line-clamp-3 whitespace-pre-wrap text-xs text-muted-foreground">
-                {item.text}
-              </p>
-              {item.audio_url && <audio className="w-full" controls preload="none" src={item.audio_url} />}
+            <li
+              key={item.id}
+              className="group space-y-3 rounded-xl border bg-card p-4 shadow-sm transition-colors hover:border-primary/30"
+            >
+              <div className="space-y-2">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <p className="min-w-0 truncate text-sm font-semibold" title={item.voice_name}>
+                    {item.voice_name}
+                  </p>
+                  <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {item.provider}
+                  </span>
+                </div>
+                <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
+                  {item.text}
+                </p>
+              </div>
+              {item.audio_url && (
+                <audio
+                  className="h-9 w-full"
+                  controls
+                  preload="none"
+                  src={item.audio_url}
+                />
+              )}
             </li>
           ))}
         </ul>

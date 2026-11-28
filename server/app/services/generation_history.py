@@ -15,7 +15,7 @@ class GenerationHistoryService:
 
     async def get_user_generation_history(self, user_id: str) -> list[dict[str, Any]]:
         result = await self.db.execute(
-            select(Generation).where(Generation.user_id == user_id).order_by(Generation.created_at.desc())
+            select(Generation).where(Generation.user_id == user_id).order_by(Generation.created_at.desc()).limit(10)
         )
         return [self._serialize(record) for record in result.scalars().all()]
 
@@ -39,4 +39,5 @@ class GenerationHistoryService:
             "top_k": record.top_k,
             "repetition_penalty": record.repetition_penalty,
             "status": record.status,
+            "provider": record.provider
         }

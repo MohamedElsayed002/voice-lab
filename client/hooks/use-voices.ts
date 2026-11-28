@@ -90,7 +90,7 @@ export function useGenerateTTS() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationKey: ["generate-tts"],
-    mutationFn: async ({voice_id, language,provider, text, metadata}: {voice_id: string, language: string, provider: string, text: string, metadata: VoiceMetadata}) => {
+    mutationFn: async ({voice_id, language,provider, text, metadata}: {voice_id: string, language: string, provider: string, text: string, metadata?: VoiceMetadata}) => {
       const data = await generateTTS(voice_id,language,provider ,text,metadata)
       return data
     },

@@ -28,16 +28,16 @@ const languages = [
 ]
 
 export const openai_voices = [
-  {name: "alloy", label: "Alloy"},
-  {name: "ash", label: "Ash"},
-  {name: "ballad", label: "Ballad"},
-  {name: "cedar", label: "Cedar"},
-  {name: "coral", label:"Coral"},
-  {name: "echo", label: "Echo"},
-  {name: "marin", label: "Marin"},
-  {name: "sage", label: "Sage"},
-  {name: "shimmer", label: "Shimmer"},
-  {name: "verse", label: "Verse"}
+  { name: "alloy", label: "Alloy" },
+  { name: "ash", label: "Ash" },
+  { name: "ballad", label: "Ballad" },
+  { name: "cedar", label: "Cedar" },
+  { name: "coral", label: "Coral" },
+  { name: "echo", label: "Echo" },
+  { name: "marin", label: "Marin" },
+  { name: "sage", label: "Sage" },
+  { name: "shimmer", label: "Shimmer" },
+  { name: "verse", label: "Verse" }
 ]
 
 const providers = [
@@ -66,9 +66,11 @@ export const Settings = ({
     : selectedOpenAIVoice
       ? "English · OpenAI voice"
       : selectedVoice
-      ? `${selectedVoice.language} · ${selectedVoice.category.replaceAll("_", " ")}`
-      : t("chooseVoice")
+        ? `${selectedVoice.language} · ${selectedVoice.category.replaceAll("_", " ")}`
+        : t("chooseVoice")
 
+
+  const selectedProvider = form.watch("provider")
 
 
   return (
@@ -310,6 +312,7 @@ export const Settings = ({
               aria-label={t("exaggerationAria")}
               min={0.25}
               max={2}
+              disabled={selectedProvider === "openai"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -342,6 +345,7 @@ export const Settings = ({
               aria-label={t("cfgWeightAria")}
               min={0.0}
               max={1.0}
+              disabled={selectedProvider === "openai"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -374,6 +378,7 @@ export const Settings = ({
               aria-label={t("temperatureAria")}
               min={0.05}
               max={2.0}
+              disabled={selectedProvider === "openai"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -404,6 +409,7 @@ export const Settings = ({
               id="voice-repetition_penalty"
               aria-label={t("repetitionPenaltyAria")}
               min={1.0}
+              disabled={selectedProvider === "openai"}
               max={2.0}
               step={0.10}
               value={[field.value]}
@@ -437,6 +443,7 @@ export const Settings = ({
               aria-label={t("minPAria")}
               min={0.0}
               max={1.0}
+              disabled={selectedProvider === "openai"}
               step={0.05}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -468,6 +475,7 @@ export const Settings = ({
               aria-label={t("topPAria")}
               min={0.0}
               max={1.0}
+              disabled={selectedProvider === "openai"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}

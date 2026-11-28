@@ -55,7 +55,8 @@ class MockTTSProvider(TTSProvider):
         return TTSCapabilities(
             supports_voice_cloning=True,
             supports_predefined_voices=True,
-            supported_languages=_SUPPORTED_LANGUAGES
+            supported_languages=_SUPPORTED_LANGUAGES,
+            predefined_voices=(),
         )
 
     async def generate(

@@ -41,6 +41,7 @@ class OpenAITTSProvider(TTSProvider):
             supports_voice_cloning=False,
             supports_predefined_voices=True,
             supported_languages=_SUPPORTED_LANGUAGES,
+            predefined_voices=tuple(openai_voices)
         )
 
     async def generate(
