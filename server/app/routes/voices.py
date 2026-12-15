@@ -38,8 +38,10 @@ def parse_voice_create_fields(
 @router.get("/", response_model=list[VoiceResponse])
 async def get_all_voices(
     db: AsyncSession = Depends(get_db),
+    user: dict[str, str | None] = Depends(auth_service.get_current_user)
 ) -> list[dict]:
-    return await voice_service.get_all_voices(db)
+    user_id = user.get("id")
+    return await voice_service.get_all_voices(db, user_id)
 
 
 @router.get("/me/custom", response_model=list[VoiceResponse])

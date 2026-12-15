@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import UploadFile
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -36,10 +36,23 @@ class VoiceService:
     def __init__(self, s3_client: Any | None = None) -> None:
         self.s3_client = s3_client or create_s3_client()
 
-    async def get_all_voices(self, db: AsyncSession) -> list[dict[str, Any]]:
+    async def get_all_voices(
+        self,
+        db: AsyncSession,
+        user_id: str,
+    ) -> list[dict[str, Any]]:
+
         query = (
             select(Voice)
-            .where(or_(Voice.status == VisibilityStatus.PUBLIC))
+            .where(
+                or_(
+                    Voice.variant == VoiceVariant.SYSTEM,
+                    and_(
+                        Voice.variant == VoiceVariant.CUSTOM,
+                        Voice.user_id == user_id,
+                    ),
+                )
+            )
             .order_by(Voice.name)
         )
         result = await db.execute(query)

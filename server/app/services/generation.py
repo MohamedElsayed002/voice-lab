@@ -16,7 +16,7 @@ from app.core.storage.local_storage import StorageBackend
 from app.models.generations import Generation 
 from app.schema.generation import GenerationRequest
 from app.services.voices_services import VoiceService
-from app.providers.base import TTSProvider
+from app.providers.base import AudioResult, TTSProvider
 from app.schema.visibility import VisibilityStatus
 
 from typing import Any
@@ -27,6 +27,55 @@ from botocore.exceptions import BotoCoreError, ClientError
 from app.exceptions.handlers import ServiceUnavailableException
 
 from collections.abc import Callable
+import io
+import wave
+
+
+_GENERATION_CHUNK_SIZE = 100
+
+
+def _split_text(text: str, max_length: int = _GENERATION_CHUNK_SIZE) -> list[str]:
+    """Split text into bounded chunks, preferring whitespace boundaries."""
+    chunks: list[str] = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_length, len(text))
+        if end < len(text):
+            boundary = max(
+                (index for index in range(start, end) if text[index].isspace()),
+                default=-1,
+            )
+            if boundary > start:
+                end = boundary + 1
+        chunks.append(text[start:end])
+        start = end
+    return chunks
+
+
+def _combine_wav_segments(segments: list[bytes]) -> bytes:
+    """Join PCM frames from WAV segments with matching audio parameters."""
+    if len(segments) == 1:
+        return segments[0]
+
+    frames: list[bytes] = []
+    expected = None
+    for segment in segments:
+        with wave.open(io.BytesIO(segment), "rb") as wav_file:
+            params = wav_file.getparams()
+            if expected is None:
+                expected = params
+            elif (params.nchannels, params.sampwidth, params.framerate, params.comptype) != (
+                expected.nchannels, expected.sampwidth, expected.framerate, expected.comptype
+            ):
+                raise ProviderError("Audio chunks have incompatible WAV formats.")
+            frames.append(wav_file.readframes(wav_file.getnframes()))
+
+    output = io.BytesIO()
+    with wave.open(output, "wb") as wav_file:
+        wav_file.setparams(expected)
+        for segment_frames in frames:
+            wav_file.writeframes(segment_frames)
+    return output.getvalue()
 
 class GenerationService:
     def __init__(
@@ -114,26 +163,38 @@ class GenerationService:
         await self.db.commit()
 
         try:
+            chunks = _split_text(request.text)
+            audio_segments = []
             if reference_audio is None:
-                # OpenAI
-                result = await provider.generate(
-                    text=request.text,
-                    voice_reference=provider_voice,
-                    language=request.language,
-                    metadata=request.metadata
-                )
-            else:
-                # Other Providers Supports Voice cloning
-                with TemporaryDirectory(prefix="voice-reference-") as temp_dir:
-                    reference_path = Path(temp_dir) / "reference.wav"
-                    reference_path.write_bytes(reference_audio)
-                    result = await provider.generate(
-                        text=request.text,
-                        voice_reference=str(reference_path),
+                for chunk in chunks:
+                    segment = await provider.generate(
+                        text=chunk,
+                        voice_reference=provider_voice,
                         language=request.language,
                         metadata=request.metadata
                     )
-    
+                    audio_segments.append(segment)
+            else:
+                with TemporaryDirectory(prefix="voice-reference-") as temp_dir:
+                    reference_path = Path(temp_dir) / "reference.wav"
+                    reference_path.write_bytes(reference_audio)
+                    for chunk in chunks:
+                        segment = await provider.generate(
+                            text=chunk,
+                            voice_reference=str(reference_path),
+                            language=request.language,
+                            metadata=request.metadata
+                        )
+                        audio_segments.append(segment)
+
+            if any(segment.format.lower() != "wav" for segment in audio_segments):
+                raise ProviderError("Chunked generation currently requires WAV output.")
+            first_segment = audio_segments[0]
+            result = AudioResult(
+                data=_combine_wav_segments([segment.data for segment in audio_segments]),
+                sample_rate=first_segment.sample_rate,
+                format="wav",
+            )
             storage_key = f"generations/{user_id}/{generation_id}.{result.format}"
             # self.storage.save_bytes(storage_key, result.data, content_type=f"audio/{result.format}")
 
