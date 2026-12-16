@@ -8,6 +8,7 @@ import { useVoiceLibraryParams, useVoices } from "@/hooks/use-voices"
 import { FeaturedVoice } from "./featured-voice"
 import { VoiceCard } from "./voice-card"
 import { VoiceFilters } from "./voice-filters"
+import { Skeleton } from "../ui/skeleton"
 
 type Voice = components["schemas"]["VoiceResponse"]
 const EMPTY_VOICES: Voice[] = []
@@ -106,7 +107,7 @@ export function VoiceLibrary() {
         {voicesQuery.isPending ? (
           <section aria-busy="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
-              <div key={index} className="h-[220px] animate-pulse rounded-xl border border-white/[0.07] bg-white/[0.03]" />
+              <Skeleton key={index} className="h-[220px] animate-pulse rounded-xl border border-white/[0.07] bg-white/[0.03]" />
             ))}
           </section>
         ) : voicesQuery.isError ? (

@@ -6,6 +6,7 @@ import type { components } from "@/lib/api/schema"
 import { VoiceOrb } from "@/components/shared/voice-orb"
 import { AudioPreview } from "./audio-preview"
 import { VoiceAvatar } from "./voice-avatar"
+import Image from "next/image"
 
 type Voice = components["schemas"]["VoiceResponse"]
 
@@ -27,8 +28,13 @@ export function VoiceCard({
   return (
     <article className={`flex min-h-[220px] flex-col rounded-xl border p-4 transition-colors ${selected ? "border-violet-400/70 bg-violet-500/[0.09]" : "border-white/[0.08] bg-[#17171c] hover:border-white/[0.16]"}`}>
       <div className="flex min-w-0 items-start gap-3">
-        <div className="rounded-lg bg-gradient-to-br from-violet-500/20 to-cyan-400/10 p-0.5">
-        <VoiceAvatar seed={voice.id} name={voice.name} className="size-10 rounded-full"/>
+        <div className="bg-gradient-to-br from-violet-500/20 to-cyan-400/10 p-0.5">
+          {
+            voice.avatar_url ? <img className="w-[50px] h-[50px] " src={voice.avatar_url} alt={voice.name}  /> : (
+              <VoiceAvatar seed={voice.id} name={voice.name} className="size-10 rounded-full" />
+
+            )
+          }
           {/* <VoiceOrb seed={voice.id} size={40} /> */}
         </div>
         <div className="min-w-0 flex-1">

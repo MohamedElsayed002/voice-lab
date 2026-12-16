@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     APP_DEBUG: bool = True
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
+    INNGEST_DEV: str | None = None
 
     tts_provider: str = Field(
         default="mock",
@@ -118,6 +119,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.APP_ENV == "production"
+
+    @property
+    def inngest_dev_server_url(self) -> str | None:
+        value = (self.INNGEST_DEV or "").strip()
+        return value if value.startswith(("http://", "https://")) else None
 
 
 @lru_cache

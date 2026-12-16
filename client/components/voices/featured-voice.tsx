@@ -1,6 +1,5 @@
 import { Activity, AudioLines, Sparkles } from "lucide-react"
 import type { components } from "@/lib/api/schema"
-import { VoiceOrb } from "@/components/shared/voice-orb"
 import { AudioPreview } from "./audio-preview"
 import { VoiceAvatar } from "./voice-avatar"
 
@@ -26,7 +25,13 @@ export function FeaturedVoice({
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="relative shrink-0 p-[2px]">
           {/* <VoiceOrb seed={voice.id} size={48} /> */}
-          <VoiceAvatar seed={voice.id} name={voice.name} className="size-10"/>
+          {
+            voice.avatar_url ? (
+              <img src={voice.avatar_url} alt={voice.name} className="w-[50px] h-[50px]" />
+            ) : (
+              <VoiceAvatar seed={voice.id} name={voice.name} className="size-10" />
+            )
+          }
           <span className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full border-2 border-[#17171e] bg-emerald-400 text-slate-950">
             <Activity className="size-2.5" />
           </span>

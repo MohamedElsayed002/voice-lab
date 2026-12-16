@@ -23,13 +23,17 @@ export async function createVoice(formData: FormData) {
 }
 
 export async function getVoices() {
-  const { data, error, response } = await api.GET("/voices/")
+
+  const token = await getApiAccessToken()
+
+
+  const { data, error, response } = await api.GET("/voices/", {
+    headers: {Authorization: `Bearer ${token}`}
+  })
 
   if (error || !response.ok) {
     throw new Error("Could not load voices from the API.")
-  }
-
-  return data ?? []
+  }return data ?? []
 }
 
 export async function getUserCustomVoices() {

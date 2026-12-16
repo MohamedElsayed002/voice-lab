@@ -27,6 +27,11 @@ from app.core.dependencies import close_tts_providers, get_generation_service
 
 from starlette.middleware.sessions import SessionMiddleware
 from app.auth.routes.oauth import router as oauth_router
+from app.services.background_inngest_logic.generation_inngest import (
+    functions as inngest_functions,
+)
+from app.inngest.client import inngest_client
+import inngest.fast_api
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
@@ -69,6 +74,7 @@ app.include_router(text_generation_router)
 app.include_router(audit_logs_router)
 app.include_router(voices_router)
 app.include_router(generation_router)
+inngest.fast_api.serve(app, inngest_client, inngest_functions)
 register_exception_handlers(app)
 
 

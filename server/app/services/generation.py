@@ -28,10 +28,16 @@ from app.exceptions.handlers import ServiceUnavailableException
 
 from collections.abc import Callable
 import io
+import logging
 import wave
+
+import inngest
+
+from app.inngest.client import inngest_client
 
 
 _GENERATION_CHUNK_SIZE = 100
+logger = logging.getLogger(__name__)
 
 
 def _split_text(text: str, max_length: int = _GENERATION_CHUNK_SIZE) -> list[str]:
@@ -224,6 +230,13 @@ class GenerationService:
             record.s3_object_key = storage_key
             await self.db.commit()
 
+            await inngest_client.send(
+                    inngest.Event(
+                        name="generation/completed",
+                        data={"generation_id": str(generation_id)},
+                    )
+                )
+            
         except ProviderError as exc:
             await self.db.rollback()
             raise
