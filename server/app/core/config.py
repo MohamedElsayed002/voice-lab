@@ -20,6 +20,21 @@ class Settings(BaseSettings):
     APP_PORT: int = 8000
     INNGEST_DEV: str | None = None
 
+    modal_chatterbox_turbo_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("MODAL_CHATTERBOX_TURBO_URL", "modal_chatterbox_turbo_url"),
+    )
+    modal_chatterbox_multilingual_url: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "MODAL_CHATTERBOX_MULTILINGUAL_URL", "modal_chatterbox_multilingual_url"
+        ),
+    )
+    modal_chatterbox_api_key: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("MODAL_CHATTERBOX_API_KEY", "modal_chatterbox_api_key"),
+    )
+
     tts_provider: str = Field(
         default="mock",
         validation_alias=AliasChoices("TTS_PROVIDER", "tts_provider"),
