@@ -1,5 +1,8 @@
 
 
+import hashlib
+import json
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
@@ -13,6 +16,9 @@ from app.schema.generation import GenerationRequest
 from app.services.voices_services import VoiceService
 from app.providers.base import TTSProvider
 from app.schema.visibility import VisibilityStatus, GenerationStatus
+
+from app.repositories.idempotency import IdempotencyRepository
+from app.exceptions.handlers import ConflictException
 
 from collections.abc import Callable
 import logging
@@ -32,20 +38,40 @@ class GenerationService:
             provider_factory: Callable[[str | None], TTSProvider],
             storage: StorageBackend,
             voice_service: VoiceService,
+            idem_repo: IdempotencyRepository
     ):
         self.db = db 
         self.voice_db = voice_db
         self.provider_factory = provider_factory
         self.storage = storage
         self.voice_service = voice_service
+        self.idem_repo = idem_repo
 
     async def create_generation(
         self,
         request: GenerationRequest,
         user_id: str,
-    ):
+        idem_key: str
+    ) -> tuple[dict, int]:
+        
         self._validate(request)
+        idem_key = idem_key.strip()
+
+        if not idem_key:
+            raise InvalidRequestError("Idempotency-Key must not be empty.")
+
         provider_name = request.provider.strip().lower()
+        request_hash = self._request_hash(request, provider_name)
+        request_path = "/generation"
+
+        await self.idem_repo.delete_expired(key=idem_key, user_id=user_id)
+
+        existing = await self.idem_repo.get_by_key(idem_key, user_id)
+        
+        if existing is not None:
+            return await self._existing_generation_result(
+                existing, request_path, request_hash
+            )
 
         # Constructing a Chatterbox provider loads its model. Keep that work
         # out of the request path; the Inngest worker creates it when needed.
@@ -112,9 +138,26 @@ class GenerationService:
         )
 
         self.db.add(record)
-        await self.db.commit()
-        await self.db.refresh(record)
+        await self.db.flush()
         generation_id = record.id
+
+        try:
+            idempotency_record = await self.idem_repo.create_lock(
+                key=idem_key,
+                user_id=user_id,
+                request_path=request_path,
+                request_hash=request_hash,
+                generation_id=str(generation_id),
+            )
+            await self.db.commit()
+        except IntegrityError:
+            await self.db.rollback()
+            existing = await self.idem_repo.get_by_key(idem_key, user_id)
+            if existing is None:
+                raise
+            return await self._existing_generation_result(
+                existing, request_path, request_hash
+            )
 
         try:
             await inngest_client.send(
@@ -132,12 +175,71 @@ class GenerationService:
             await self.db.commit()
             raise
 
-        return {
+        response_body = {
             "generation_id": str(generation_id),
             "generation_status": GenerationStatus.QUEUED.value,
             "message": "Audio generation queued.",
             "audio_url": None,
         }
+
+        await self.idem_repo.complete(
+            idempotency_record,
+            response_body=json.dumps(response_body, separators=(",", ":")),
+            status_code=202,
+        )
+        
+        await self.db.commit()
+        return response_body, 202
+
+    async def _existing_generation_result(
+        self,
+        idempotency_record,
+        request_path: str,
+        request_hash: str,
+    ) -> tuple[dict, int]:
+        if (
+            idempotency_record.request_path != request_path
+            or idempotency_record.request_hash != request_hash
+        ):
+            raise ConflictException(
+                "This Idempotency-Key was already used with a different request."
+            )
+
+        stored_response = idempotency_record.response_body
+        if stored_response is not None:
+            return (
+                json.loads(stored_response),
+                idempotency_record.response_status_code or 202,
+            )
+
+        if idempotency_record.generation_id is not None:
+            generation = await self.db.get(
+                Generation, idempotency_record.generation_id
+            )
+            if generation is not None:
+                return (
+                    {
+                        "generation_id": generation.id,
+                        "generation_status": generation.generation_status.value,
+                        "message": "This request already has a generation.",
+                        "audio_url": None,
+                    },
+                    202,
+                )
+
+        raise ConflictException(
+            "This Idempotency-Key is currently being processed. Retry shortly."
+        )
+
+    @staticmethod
+    def _request_hash(request: GenerationRequest, provider_name: str) -> str:
+        payload = request.model_dump(mode="json")
+        payload["provider"] = provider_name
+        payload["language"] = request.language.strip().lower()
+        canonical_payload = json.dumps(
+            payload, sort_keys=True, separators=(",", ":")
+        )
+        return hashlib.sha256(canonical_payload.encode("utf-8")).hexdigest()
 
 
     async def get_generation(self, generation_id: str) -> Generation:

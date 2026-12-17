@@ -13,6 +13,7 @@ from app.core.storage.local_storage import LocalStorage
 from app.services.generation import GenerationService
 # from app.services.p
 from app.services.voices_services import VoiceService, voice_service
+from app.repositories.idempotency import IdempotencyRepository
 # from app.providers.base import LLM
 from app.providers.base import TTSProvider
 from app.providers.mock.provider import MockTTSProvider
@@ -93,4 +94,5 @@ def get_generation_service(
         provider_factory=get_tts_provider,
         storage=storage,
         voice_service=voice_service,
+        idem_repo=IdempotencyRepository(db),
     )

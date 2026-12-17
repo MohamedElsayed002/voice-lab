@@ -1,7 +1,7 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Header, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -64,7 +64,15 @@ app.add_middleware(
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "Accept",
+        "Origin",
+        "X-Requested-With",
+        "Idempotency-Key",
+    ],
+    # allow_headers=["*"],
     expose_headers=["Accept-Ranges", "Content-Range", "Content-Length", "ETag"],
     max_age=3000,
 )
@@ -82,17 +90,34 @@ def _audio_url(generation_id: str) -> str:
     return f"/api/v1/generations/{generation_id}/audio"
 
 
-@app.post('/generation', response_model=GenerationResponse)
+@app.post(
+    "/generation",
+    response_model=GenerationResponse,
+    status_code=202,
+    responses={409: {"description": "Idempotency-Key conflict."}},
+)
 async def create_generation(
     request: GenerationRequest,
+    response: Response,
     service: GenerationService = Depends(get_generation_service),
-    user: dict[str, str | None] = Depends(auth_service.get_current_user)
+    user: dict[str, str | None] = Depends(auth_service.get_current_user),
+    idempotency_key: str | None = Header(
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+        description="Unique identifier for request idempotency."
+        "Same key = cached response, prevents duplicate processing. Optional - if not provided, UUID will be auto-generated"
+    ),
 ):
     user_id = user.get("id")
     if user_id is None:
         raise HTTPException(status_code=401, detail="A valid authenticated user is required")
 
-    return await service.create_generation(request, user_id)
+    result, status_code = await service.create_generation(
+        request, user_id, idempotency_key
+    )
+    response.status_code = status_code
+    return result
 
 @app.get("/health", tags=["health"])
 def health_check() -> dict[str, str]:

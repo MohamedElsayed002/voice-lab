@@ -21,6 +21,11 @@ class IdempotencyKey(Base):
 
     request_path: Mapped[str] = mapped_column(String(500), nullable=False)
 
+    request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    generation_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("generations.id", ondelete="SET NULL"), nullable=True
+    )
+
     response_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     response_status_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
