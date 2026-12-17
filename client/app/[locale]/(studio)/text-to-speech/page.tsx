@@ -1,4 +1,9 @@
 import { TextToSpeech } from "@/components/text-to-speech";
+import { getPageMetadata } from "@/lib/page-metadata";
+
+export async function generateMetadata() {
+    return getPageMetadata("textToSpeech");
+}
 
 type TextToSpeechPageProps = {
     searchParams: Promise<{ voiceId?: string | string[] }>

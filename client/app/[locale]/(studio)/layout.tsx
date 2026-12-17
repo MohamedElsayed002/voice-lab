@@ -3,6 +3,13 @@ import { DashboardSidebar } from "@/components/shared/sidebar-content";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { cookies } from "next/headers";
 import { UserDropdown } from "@/components/shared/user-dropdown";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+    const t = await getTranslations("SiteMetadata");
+    return { title: t("studioTitle"), description: t("studioDescription") };
+}
 
 function StudioShell({
     children,

@@ -2,11 +2,10 @@ import { useTranslations } from "next-intl"
 import { Link } from "@/i18n/navigation"
 
 const navigationLinks = [
-  { href: "/features", label: "features" },
-  { href: "/how-it-works", label: "workflow" },
-  { href: "/audio-demo", label: "audioDemo" },
-  { href: "/subscription", label: "subscription" },
-  { href: "/faq", label: "faq" },
+  { href: "/#how-it-works", label: "workflow" },
+  { href: "/#audio-demo", label: "audioDemo" },
+  // { href: "/subscription", label: "subscription" },
+  { href: "/#faq", label: "faq" },
 ] as const
 
 type HeaderNavigationLinksProps = {

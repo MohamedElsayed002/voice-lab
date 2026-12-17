@@ -163,6 +163,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .voice-speaking { animation: none; }
   .voice-orb__sheen { animation: none !important; }
+}
+
+html {
+  scroll-behavior: smooth;
 }

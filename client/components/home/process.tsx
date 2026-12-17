@@ -126,6 +126,7 @@ export function Process() {
     <section
       aria-labelledby="process-title"
       className="grid place-items-center border-t border-white/[0.08] bg-[#040404] px-5 py-16 sm:px-8 sm:py-20"
+      id="how-it-works"
     >
       <div className="mx-auto max-w-7xl">
         <header className="mx-auto mb-9 max-w-2xl text-center sm:mb-11">

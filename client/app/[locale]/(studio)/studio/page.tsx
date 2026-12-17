@@ -1,5 +1,10 @@
 
 import { useTranslations } from "next-intl"
+import { getPageMetadata } from "@/lib/page-metadata"
+
+export async function generateMetadata() {
+  return getPageMetadata("studio")
+}
 
 export default function StudioPage() {
   const t = useTranslations("Studio")

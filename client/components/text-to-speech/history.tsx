@@ -1,10 +1,11 @@
 "use client"
 
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useGetUserHistory } from "@/hooks/use-voices"
 
 export const History = () => {
   const t = useTranslations("TextToSpeech")
+  const locale = useLocale()
   const { data, isLoading, error } = useGetUserHistory()
 
 
@@ -36,6 +37,19 @@ export const History = () => {
                     {item.provider}
                   </span>
                 </div>
+                <time
+                  className="block text-xs text-muted-foreground"
+                  dateTime={item.created_at}
+                >
+                  {t("createdAt", {
+                    date: Number.isNaN(Date.parse(item.created_at))
+                      ? item.created_at
+                      : new Intl.DateTimeFormat(locale, {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date(item.created_at)),
+                  })}
+                </time>
                 <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
                   {item.text}
                 </p>

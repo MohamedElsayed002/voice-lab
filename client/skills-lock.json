@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skills": {
+    "repo-workflow": {
+      "source": "MohamedElsayed002/voice-lab",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/repo-workflow/SKILL.md",
+      "computedHash": "7768e37b246c39b27231e428141233f9968102035aba19e6a3e566e892f3e05a"
+    }
+  }
+}

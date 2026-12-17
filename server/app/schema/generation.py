@@ -1,5 +1,5 @@
 from typing import Any
-
+from datetime import datetime
 from pydantic import BaseModel, Field
 from app.schema.visibility import GenerationStatus, VisibilityStatus
 
@@ -29,6 +29,7 @@ class GenerationHistoryItem(BaseModel):
     repetition_penalty: float
     status: VisibilityStatus
     provider: str
+    created_at: datetime
     generation_status: GenerationStatus
 
 

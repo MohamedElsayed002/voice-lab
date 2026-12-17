@@ -1,5 +1,11 @@
 
 
+import { getPageMetadata } from "@/lib/page-metadata";
+
+export async function generateMetadata() {
+    return getPageMetadata("podcastDebate");
+}
+
 
 export default function GeneratePodcastDebarPage() {
     return (

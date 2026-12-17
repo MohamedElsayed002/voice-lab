@@ -52,6 +52,7 @@ export function AudioPreview() {
 
   return (
     <section
+      id="audio-demo"
       aria-labelledby="audio-preview-title"
       className="border-t border-white/[0.08] bg-[#040404] px-5 py-14 sm:px-8 sm:py-20"
     >

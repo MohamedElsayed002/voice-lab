@@ -154,6 +154,7 @@
     "description": "Discover podcast episodes created with PodForge."
   },
   "Auth": {
+    
     "login": "Log in",
     "welcomeBack": "Welcome back to PodForge",
     "loginDescription": "Sign in to access your AI studio and voice models.",
@@ -216,28 +217,108 @@
     "title": "Podcast studio"
   },
   "Sidebar": {
-    "dashboard": "Dashboard", "exploreVoices": "Explore voices", "textToSpeech": "Text to speech", "twoSpeakerPodcast": "Two-speaker podcast", "voiceCloning": "Voice cloning", "settings": "Settings", "helpAndSupport": "Help and support", "others": "Others", "account": "Account", "logoAlt": "PodForge logo"
+    "dashboard": "Dashboard",
+    "exploreVoices": "Explore voices",
+    "textToSpeech": "Text to speech",
+    "twoSpeakerPodcast": "Two-speaker podcast",
+    "voiceCloning": "Voice cloning",
+    "settings": "Settings",
+    "helpAndSupport": "Help and support",
+    "others": "Others",
+    "account": "Account",
+    "logoAlt": "PodForge logo"
   },
   "UserDropdown": {
-    "myAccount": "My account", "settings": "Settings", "myVoices": "My voices", "favorites": "Favorites", "generation": "Generation", "userAvatar": "User avatar"
+    "myAccount": "My account",
+    "settings": "Settings",
+    "myVoices": "My voices",
+    "favorites": "Favorites",
+    "generation": "Generation",
+    "userAvatar": "User avatar"
   },
   "TextToSpeech": {
-    "title": "Text to speech", "voiceSettings": "Voice settings", "closeVoiceSettings": "Close voice settings", "openVoiceSettings": "Open voice settings",
-    "textToSpeak": "Text to speak", "placeholder": "Write or paste the words you want your voice to say...", "editorHelp": "Add your script or choose a tone below to start with a sample.", "tooLong": "Keep your text under 2,000 characters.", "textRequired": "Enter some text to generate speech.",
-    "startingPoint": "Need a starting point?", "startingPointHelp": "Pick a tone to fill the editor with an example. You can edit it afterward.", "readyWithVoice": "Ready to speak with {name}.", "chooseVoiceToContinue": "Choose a voice in the settings panel to continue.", "generateAudio": "Generate audio", "generationQueued": "Audio generation is queued. It will appear in your generation history when ready.",
-    "tabsLabel": "Voice settings sections", "settingsTab": "Settings", "historyTab": "History", "speechSettings": "Speech settings",
-    "voice": "Voice", "voiceUnavailable": "That voice is unavailable. Choose another voice to continue.", "chooseVoice": "Choose the voice you want to use for speech generation.", "loadingVoices": "Loading voices...", "voicesUnavailable": "Voices unavailable", "noVoices": "No voices available", "chooseVoicePlaceholder": "Choose a voice", "availableVoices": "Available voices", "loadVoicesError": "Couldn’t load voices. Check your connection and try again.", "retry": "Retry",
-    "provider": "Provider", "chooseProvider": "Choose a provider", "availableProviders": "Available providers",
-    "language": "Language", "chooseLanguage": "Choose a language", "availableLanguages": "Available languages", "english": "English", "german": "German", "arabic": "Arabic",
-    "exaggeration": "Exaggeration", "exaggerationAria": "Voice exaggeration", "exaggerationHelp": "Usually controls expressiveness and emotion in generated speech.", "exaggerationHigh": "Higher values can sound more dramatic.",
-    "cfgWeight": "CFG weight", "cfgWeightAria": "Voice CFG weight", "cfgHigh": "Higher values make the model follow the prompt more strictly.", "cfgLow": "Lower values allow more variation.",
-    "temperature": "Temperature", "temperatureAria": "Voice temperature", "temperatureLow": "Lower (0.2) → more predictable.", "temperatureHigh": "Higher (1.2) → more creative and varied.",
-    "repetitionPenalty": "Repetition penalty", "repetitionPenaltyAria": "Voice repetition penalty", "noPenalty": "1.0 = no penalty.", "reduceRepetition": ">1.0 reduces repetition.", "unnaturalWarning": "Very high values can make speech or text sound unnatural.",
-    "minP": "Min P", "minPAria": "Voice Min P", "minPHelp": "Filters out tokens with extremely low probability.", "minPHigh": "Higher values make output more focused.",
-    "topP": "Top P", "topPAria": "Voice Top P", "topPAll": "1.0 = use all probabilities.", "topPSample": "0.9 = sample from the most likely 90% of probability mass.",
-    "historyTitle": "Generation history", "loadingHistory": "Loading history…", "historyError": "Could not load generation history.", "emptyHistory": "Your generated audio will appear here.",
-    "samples": { "Funny": "I tried to get my life together this morning. We compromised: I made a to-do list, and then we both took the afternoon off.", "Romantic": "Somehow, even an ordinary day feels special when I get to share it with you.", "Storytelling": "The old clock struck midnight, and every window in the empty house lit up at once.", "Professional": "Thank you for joining us. Today, we’ll walk through the key ideas and practical steps to help your team move forward.", "Calm": "Take a slow breath, settle into this moment, and let the noise of the day gently fade away." },
-    "tones": { "Funny": "Funny", "Romantic": "Romantic", "Storytelling": "Storytelling", "Professional": "Professional", "Calm": "Calm" }
+    "title": "Text to speech",
+    "voiceSettings": "Voice settings",
+    "closeVoiceSettings": "Close voice settings",
+    "openVoiceSettings": "Open voice settings",
+    "textToSpeak": "Text to speak",
+    "placeholder": "Write or paste the words you want your voice to say...",
+    "editorHelp": "Add your script or choose a tone below to start with a sample.",
+    "tooLong": "Keep your text under 2,000 characters.",
+    "textRequired": "Enter some text to generate speech.",
+    "startingPoint": "Need a starting point?",
+    "startingPointHelp": "Pick a tone to fill the editor with an example. You can edit it afterward.",
+    "readyWithVoice": "Ready to speak with {name}.",
+    "chooseVoiceToContinue": "Choose a voice in the settings panel to continue.",
+    "generateAudio": "Generate audio",
+    "generationQueued": "Audio generation is queued. It will appear in your generation history when ready.",
+    "tabsLabel": "Voice settings sections",
+    "settingsTab": "Settings",
+    "historyTab": "History",
+    "speechSettings": "Speech settings",
+    "voice": "Voice",
+    "voiceUnavailable": "That voice is unavailable. Choose another voice to continue.",
+    "chooseVoice": "Choose the voice you want to use for speech generation.",
+    "loadingVoices": "Loading voices...",
+    "voicesUnavailable": "Voices unavailable",
+    "noVoices": "No voices available",
+    "chooseVoicePlaceholder": "Choose a voice",
+    "availableVoices": "Available voices",
+    "loadVoicesError": "Couldn’t load voices. Check your connection and try again.",
+    "retry": "Retry",
+    "provider": "Provider",
+    "chooseProvider": "Choose a provider",
+    "availableProviders": "Available providers",
+    "language": "Language",
+    "chooseLanguage": "Choose a language",
+    "availableLanguages": "Available languages",
+    "english": "English",
+    "german": "German",
+    "arabic": "Arabic",
+    "exaggeration": "Exaggeration",
+    "exaggerationAria": "Voice exaggeration",
+    "exaggerationHelp": "Usually controls expressiveness and emotion in generated speech.",
+    "exaggerationHigh": "Higher values can sound more dramatic.",
+    "cfgWeight": "CFG weight",
+    "cfgWeightAria": "Voice CFG weight",
+    "cfgHigh": "Higher values make the model follow the prompt more strictly.",
+    "cfgLow": "Lower values allow more variation.",
+    "temperature": "Temperature",
+    "temperatureAria": "Voice temperature",
+    "temperatureLow": "Lower (0.2) → more predictable.",
+    "temperatureHigh": "Higher (1.2) → more creative and varied.",
+    "repetitionPenalty": "Repetition penalty",
+    "repetitionPenaltyAria": "Voice repetition penalty",
+    "noPenalty": "1.0 = no penalty.",
+    "reduceRepetition": ">1.0 reduces repetition.",
+    "unnaturalWarning": "Very high values can make speech or text sound unnatural.",
+    "minP": "Min P",
+    "minPAria": "Voice Min P",
+    "minPHelp": "Filters out tokens with extremely low probability.",
+    "minPHigh": "Higher values make output more focused.",
+    "topP": "Top P",
+    "topPAria": "Voice Top P",
+    "topPAll": "1.0 = use all probabilities.",
+    "topPSample": "0.9 = sample from the most likely 90% of probability mass.",
+    "historyTitle": "Generation history",
+    "createdAt": "Created {date}",
+    "loadingHistory": "Loading history…",
+    "historyError": "Could not load generation history.",
+    "emptyHistory": "Your generated audio will appear here.",
+    "samples": {
+      "Funny": "I tried to get my life together this morning. We compromised: I made a to-do list, and then we both took the afternoon off.",
+      "Romantic": "Somehow, even an ordinary day feels special when I get to share it with you.",
+      "Storytelling": "The old clock struck midnight, and every window in the empty house lit up at once.",
+      "Professional": "Thank you for joining us. Today, we’ll walk through the key ideas and practical steps to help your team move forward.",
+      "Calm": "Take a slow breath, settle into this moment, and let the noise of the day gently fade away."
+    },
+    "tones": {
+      "Funny": "Funny",
+      "Romantic": "Romantic",
+      "Storytelling": "Storytelling",
+      "Professional": "Professional",
+      "Calm": "Calm"
+    }
   },
   "settings": {
     "header": "Settings",
@@ -276,5 +357,70 @@
     "confirmDeleteInstruction": "Confirm account deletion by entering your email address below.",
     "emailAddressPlaceholder": "Your email address",
     "deleteAccountButton": "Delete account"
+  },
+  "PageMetadata": {
+    "onboard": { "title": "Get started", "description": "Set up your Voice Lab workspace and get ready to create speech." },
+    "oauthCallback": { "title": "Completing sign in", "description": "Your secure sign-in with Voice Lab is being completed." },
+    "forgotPassword": { "title": "Reset your password", "description": "Request a password reset link for your Voice Lab account." },
+    "login": { "title": "Log in", "description": "Log in to your Voice Lab account and continue creating speech." },
+    "register": { "title": "Create your account", "description": "Create a Voice Lab account to generate and manage speech." },
+    "resetPassword": { "title": "Choose a new password", "description": "Set a new password for your Voice Lab account." },
+    "verifyOtp": { "title": "Verify your account", "description": "Enter your verification code to continue to Voice Lab." },
+    "podcastDebate": { "title": "Podcast debate generator", "description": "Create a multi-speaker podcast debate with Voice Lab." },
+    "myVoices": { "title": "My voices", "description": "View and manage the voices in your Voice Lab library." },
+    "voiceDetail": { "title": "Voice details", "description": "View details and settings for a voice in your Voice Lab library." },
+    "settings": { "title": "Settings", "description": "Manage your Voice Lab profile, preferences, and account settings." },
+    "studio": { "title": "Studio", "description": "Create and manage speech projects in your Voice Lab studio." },
+    "textToSpeech": { "title": "Text to speech", "description": "Turn text into speech with voices available in Voice Lab." },
+    "voices": { "title": "Explore voices", "description": "Browse the voices available for speech generation in Voice Lab." }
+  },
+  "SiteMetadata": {
+    "siteTitle": "Voice Lab | AI Voice Studio",
+    "siteDescription": "Create and manage natural sounding speech with Voice Lab.",
+    "appTitle": "Create with Voice Lab",
+    "appDescription": "Explore Voice Lab and create your next AI powered podcast episode.",
+    "accountTitle": "Your Voice Lab account",
+    "accountDescription": "Sign in, create an account, or manage access to your Voice Lab workspace.",
+    "studioTitle": "Voice Lab Studio",
+    "studioDescription": "Create speech, manage voices, and configure your Voice Lab studio."
+  },
+  "FAQCTA": {
+    "badge": "Instant studio access",
+    "titleLineOne": "Your next episode is",
+    "titleHighlight": "one prompt away.",
+    "description": "Join thousands of solo founders, researchers, and creators making high-fidelity podcasts without studio overhead.",
+    "button": "Start for free",
+    "note": "No credit card required · Instant access to the beta studio · Your first episode is free"
+  },
+  "FAQ": {
+    "eyebrow": "Got questions?",
+    "title": "Frequently asked questions",
+    "description": "Everything you need to know about voices, rights, and workflow.",
+    "questions": {
+      "ownVoice": {
+        "title": "Can I use my own voice?",
+        "answer": "Yes. You can use a voice that you own or have permission to use. Upload a clean audio sample and choose it when setting up your episode."
+      },
+      "generationTime": {
+        "title": "How long does episode generation take?",
+        "answer": "Generation time depends on the length of your episode and the voices you choose. You can review the script and settings before generating audio."
+      },
+      "conversation": {
+        "title": "Can two different AI voices have a real conversation?",
+        "answer": "Yes. Assign a different voice to each speaker and generate dialogue with natural turns between them."
+      },
+      "ownership": {
+        "title": "Do I own the generated content?",
+        "answer": "You retain rights to the content you create, subject to the terms of the voice and AI providers you use. Make sure you have permission to use any voice recordings you upload."
+      },
+      "languages": {
+        "title": "What languages are supported?",
+        "answer": "Voice and language availability depends on the selected provider. English, German, and Arabic are available in Voice Lab."
+      },
+      "editScript": {
+        "title": "Can I edit the script before generating audio?",
+        "answer": "Absolutely. Review and edit the complete script in the built-in dialogue editor, change speaker tags, adjust stage directions, or rewrite sections before generating audio."
+      }
+    }
   }
 }

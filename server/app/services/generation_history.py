@@ -52,6 +52,7 @@ class GenerationHistoryService:
             "repetition_penalty": record.repetition_penalty,
             "status": record.status,
             "provider": record.provider,
+            "created_at": record.created_at,
             "generation_status": record.generation_status.value,
         }
 

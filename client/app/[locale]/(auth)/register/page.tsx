@@ -1,5 +1,10 @@
 
 import { RegisterForm } from "@/components/auth/register-form"
+import { getPageMetadata } from "@/lib/page-metadata"
+
+export async function generateMetadata() {
+  return getPageMetadata("register")
+}
 
 export default function RegisterPage() {
   return (

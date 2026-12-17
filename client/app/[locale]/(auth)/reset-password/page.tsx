@@ -1,4 +1,9 @@
 import { ResetPasswordForm } from "@/components/auth/reset-password-form"
+import { getPageMetadata } from "@/lib/page-metadata"
+
+export async function generateMetadata() {
+  return getPageMetadata("resetPassword")
+}
 
 export default async function ResetPasswordPage() {
   return (
