@@ -5,6 +5,7 @@ import { parseAsString, parseAsStringEnum, useQueryStates } from "nuqs"
 import {
   createVoice,
   generateTTS,
+  generationStatus,
   getUserCustomVoice,
   getUserCustomVoices,
   getUserGenerationHistory,
@@ -84,6 +85,20 @@ export function useCreateVoice() {
 }
 
 
+export function useGenerationStatus(generation_id: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["generation-status", generation_id],
+    queryFn: () => generationStatus(generation_id!),
+    enabled: Boolean(generation_id) && enabled,
+    refetchInterval: (query) => {
+      const status = query.state.data?.generation_status
+      return status === "queued" || status === "processing" ? 5000 : false
+    },
+    // Because it takes long time. since I'm not using Modal yet :) 
+    retry: 20,
+  })
+}
+
 
 
 export function useGenerateTTS() {
@@ -107,7 +122,12 @@ export function useGetUserHistory() {
   return useQuery({
     queryKey: ["user-history"],
     queryFn: getUserGenerationHistory,
-    staleTime: 5 * 60 * 1000,
+    refetchInterval: (query) =>
+      query.state.data?.some(
+        (item) => item.generation_status === "queued" || item.generation_status === "processing",
+      )
+        ? 3000
+        : false,
     retry: 1,
   })
 }

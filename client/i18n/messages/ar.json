@@ -224,7 +224,7 @@
   "TextToSpeech": {
     "title": "تحويل النص إلى كلام", "voiceSettings": "إعدادات الصوت", "closeVoiceSettings": "إغلاق إعدادات الصوت", "openVoiceSettings": "فتح إعدادات الصوت",
     "textToSpeak": "النص المراد نطقه", "placeholder": "اكتب أو ألصق النص الذي تريد من صوتك نطقه...", "editorHelp": "أضف نصك أو اختر نبرة أدناه للبدء بمثال.", "tooLong": "يجب ألا يتجاوز النص 2,000 حرف.", "textRequired": "أدخل نصًا لإنشاء الكلام.",
-    "startingPoint": "هل تحتاج إلى نقطة بداية؟", "startingPointHelp": "اختر نبرة لإضافة مثال إلى المحرر. يمكنك تعديله بعد ذلك.", "readyWithVoice": "الصوت {name} جاهز للنطق.", "chooseVoiceToContinue": "اختر صوتًا من لوحة الإعدادات للمتابعة.", "generateAudio": "إنشاء الصوت",
+    "startingPoint": "هل تحتاج إلى نقطة بداية؟", "startingPointHelp": "اختر نبرة لإضافة مثال إلى المحرر. يمكنك تعديله بعد ذلك.", "readyWithVoice": "الصوت {name} جاهز للنطق.", "chooseVoiceToContinue": "اختر صوتًا من لوحة الإعدادات للمتابعة.", "generateAudio": "إنشاء الصوت", "generationQueued": "تم وضع طلب إنشاء الصوت في قائمة الانتظار. سيظهر في سجل التوليد عند اكتماله.",
     "tabsLabel": "أقسام إعدادات الصوت", "settingsTab": "الإعدادات", "historyTab": "السجل", "speechSettings": "إعدادات النطق",
     "voice": "الصوت", "voiceUnavailable": "هذا الصوت غير متاح. اختر صوتًا آخر للمتابعة.", "chooseVoice": "اختر الصوت الذي تريد استخدامه لتوليد الكلام.", "loadingVoices": "جارٍ تحميل الأصوات...", "voicesUnavailable": "الأصوات غير متاحة", "noVoices": "لا توجد أصوات متاحة", "chooseVoicePlaceholder": "اختر صوتًا", "availableVoices": "الأصوات المتاحة", "loadVoicesError": "تعذّر تحميل الأصوات. تحقق من اتصالك وحاول مرة أخرى.", "retry": "إعادة المحاولة",
     "provider": "المزوّد", "chooseProvider": "اختر المزوّد", "availableProviders": "المزوّدون المتاحون",

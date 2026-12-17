@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { AudioLines, PanelRightClose, PanelRightOpen } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { useGenerateTTS, useVoices } from "@/hooks/use-voices"
+import { useGenerateTTS, useGenerationStatus, useVoices } from "@/hooks/use-voices"
 import { openai_voices, Settings } from "./settings"
 import { History } from "./history"
 import { VoiceAvatar } from "../voices/voice-avatar"
@@ -18,6 +18,7 @@ import { textToSpeechSchema, type TextToSpeechFormValues } from "./form-schema"
 import { textSuggestions } from "./constants"
 import VoiceAudioPlayer from "../single-voice/voice-audio-player"
 import type { Voice } from "../single-voice/types"
+import { toast } from "sonner"
 
 const MAX_TEXT_LENGTH = 2000
 
@@ -30,9 +31,18 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   const [content, setContent] = useState<"settings" | "history">("settings")
 
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [generationQueued, setGenerationQueued] = useState(false)
+  const [generationId, setGenerationId] = useState<string | null>(null)
+  const [shouldPollGeneration, setShouldPollGeneration] = useState(false)
 
 
   const { mutate: generateTextMutate, isPending: generateTextLoading } = useGenerateTTS()
+  const generationStatusQuery = useGenerationStatus(generationId, shouldPollGeneration)
+
+
+  const currentGenerationStatus = generationStatusQuery.data?.generation_status
+  const isGenerationActive = currentGenerationStatus ? currentGenerationStatus === "queued" || currentGenerationStatus === "processing" : generationQueued
+  const currentAudioUrl = generationStatusQuery.data?.audio_url || audioUrl
 
   const form = useForm<TextToSpeechFormValues>({
     resolver: zodResolver(textToSpeechSchema),
@@ -54,7 +64,9 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   const text = useWatch({ control: form.control, name: "text" })
   const selectedVoiceId = useWatch({ control: form.control, name: "voiceId" })
   const selectedProvider = useWatch({ control: form.control, name: "provider" })
+
   const voicesQuery = useVoices()
+
   const selectedOpenAIVoice = selectedProvider === "openai"
     ? openai_voices.find((voice) => voice.name === selectedVoiceId)
     : undefined
@@ -97,7 +109,10 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
     
     generateTextMutate(payload, {
       onSuccess: (data) => {
-        setAudioUrl(data.audio_url)
+        toast.success(data.message)
+        setGenerationId(data.generation_id)
+        setGenerationQueued(data.generation_status === "queued" || data.generation_status === "processing")
+        setShouldPollGeneration(true)
       }
     })
   }
@@ -220,10 +235,15 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
         </section>
 
         <section className="w-full my-5">
-          {selectedVoice && audioUrl && (
+          {isGenerationActive && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {t("generationQueued")}
+            </p>
+          )}
+          {selectedVoice && currentAudioUrl && (
             <VoiceAudioPlayer
               voice={selectedVoice}
-              audioUrl={audioUrl ?? undefined}
+              audioUrl={currentAudioUrl}
             />
           )}
         </section>

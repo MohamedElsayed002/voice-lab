@@ -1,7 +1,7 @@
 from typing import Any
 
 from pydantic import BaseModel, Field
-from app.schema.visibility import VisibilityStatus
+from app.schema.visibility import GenerationStatus, VisibilityStatus
 
 class GenerationRequest(BaseModel):
     text: str = Field(..., min_length=1)
@@ -11,7 +11,10 @@ class GenerationRequest(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 class GenerationResponse(BaseModel):
-    audio_url: str
+    generation_id: str
+    generation_status: str
+    message: str
+    audio_url: str | None = None
 
 
 class GenerationHistoryItem(BaseModel):
@@ -26,7 +29,13 @@ class GenerationHistoryItem(BaseModel):
     repetition_penalty: float
     status: VisibilityStatus
     provider: str
+    generation_status: GenerationStatus
 
 
 class GenerationHistoryResponse(BaseModel):
     items: list[GenerationHistoryItem]
+
+
+class GenerationStatus(BaseModel):
+    generation_status: str
+    audio_url: str

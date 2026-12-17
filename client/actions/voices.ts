@@ -22,18 +22,35 @@ export async function createVoice(formData: FormData) {
   return data
 }
 
+export async function generationStatus(generation_id: string) {
+  const token = await getApiAccessToken()
+  if (!token) throw new Error("Sign in to get status")
+
+  const { data } = await api.GET('/generation/{generation_id}', {
+    headers: {
+      Authorization: `Bearer ${token}`
+    },
+    params: {
+      path: { generation_id }
+    }
+  })
+
+  return data
+}
+
+
 export async function getVoices() {
 
   const token = await getApiAccessToken()
 
 
   const { data, error, response } = await api.GET("/voices/", {
-    headers: {Authorization: `Bearer ${token}`}
+    headers: { Authorization: `Bearer ${token}` }
   })
 
   if (error || !response.ok) {
     throw new Error("Could not load voices from the API.")
-  }return data ?? []
+  } return data ?? []
 }
 
 export async function getUserCustomVoices() {
@@ -74,7 +91,7 @@ export async function getUserCustomVoice(voiceId: string) {
 
 
 
-export async function generateTTS(voice_id: string, language: string,provider: string, text: string, metadata?: VoiceMetadata) {
+export async function generateTTS(voice_id: string, language: string, provider: string, text: string, metadata?: VoiceMetadata) {
   const token = await getApiAccessToken()
   if (!token) throw new Error("Sign in to generate speech.")
   const { data, response, error } = await api.POST("/generation", {
@@ -94,7 +111,7 @@ export async function generateTTS(voice_id: string, language: string,provider: s
   if (!response.ok || error) {
     const details =
       error && typeof error === "object" && "message" in error &&
-      typeof error.message === "string"
+        typeof error.message === "string"
         ? error.message
         : error
           ? JSON.stringify(error)

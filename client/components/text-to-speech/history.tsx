@@ -48,6 +48,11 @@ export const History = () => {
                   src={item.audio_url}
                 />
               )}
+              {item.generation_status !== "completed" && (
+                <p className="text-xs capitalize text-muted-foreground">
+                  {item.generation_status}
+                </p>
+              )}
             </li>
           ))}
         </ul>

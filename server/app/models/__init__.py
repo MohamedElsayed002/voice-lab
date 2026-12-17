@@ -6,5 +6,16 @@ from app.models.podcast import Podcast
 from app.models.user import User
 from app.models.voice import Voice
 from app.models.oauth_exchange_code import OAuthExchangeCode
+from app.models.idempotency import IdempotencyKey
 
-__all__ = ["AuditLog", "AuthAccount", "AuthSession", "Generation", "Podcast", "User", "Voice", "OAuthExchangeCode"]
+__all__ = [
+    "AuditLog",
+    "AuthAccount",
+    "AuthSession",
+    "Generation",
+    "IdempotencyKey",
+    "Podcast",
+    "User",
+    "Voice",
+    "OAuthExchangeCode",
+]

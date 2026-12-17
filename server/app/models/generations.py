@@ -4,7 +4,7 @@ from sqlalchemy import Enum as SAEnum, Float, ForeignKey, Index, Integer, String
 from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from app.db.base import Base, generate_random_uuid
-from app.schema.visibility import VisibilityStatus
+from app.schema.visibility import VisibilityStatus, GenerationStatus
 
 if TYPE_CHECKING:
     from app.models.user import User
@@ -35,6 +35,18 @@ class Generation(Base):
     top_p: Mapped[float] = mapped_column(Float, nullable=False)
     top_k: Mapped[int] = mapped_column(Integer, nullable=False)
     repetition_penalty: Mapped[float] = mapped_column(Float, nullable=False)
+
+    generation_status: Mapped[GenerationStatus] = mapped_column(
+        SAEnum(
+            GenerationStatus,
+            name="generation_status",
+            values_callable=lambda enum: [item.value for item in enum],
+        ),
+        nullable=False,
+        default=GenerationStatus.IDLE,
+        server_default=GenerationStatus.IDLE.value
+    )
+
     status: Mapped[VisibilityStatus] = mapped_column(
         SAEnum(
             VisibilityStatus,
