@@ -39,4 +39,4 @@ class GenerationHistoryResponse(BaseModel):
 
 class GenerationStatus(BaseModel):
     generation_status: str
-    audio_url: str
+    audio_url: str | None

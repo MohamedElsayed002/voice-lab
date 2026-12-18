@@ -91,13 +91,21 @@ export async function getUserCustomVoice(voiceId: string) {
 
 
 
-export async function generateTTS(voice_id: string, language: string, provider: string, text: string, metadata?: VoiceMetadata) {
+export async function generateTTS(
+  voice_id: string,
+  language: string,
+  provider: string,
+  text: string,
+  metadata: VoiceMetadata | undefined,
+  idempotencyKey: string,
+) {
   const token = await getApiAccessToken()
   if (!token) throw new Error("Sign in to generate speech.")
   const { data, response, error } = await api.POST("/generation", {
     headers: {
       Authorization: `Bearer ${token}`,
     },
+    params: { header: { "Idempotency-Key": idempotencyKey } },
     body: {
       language,
       voice_id,

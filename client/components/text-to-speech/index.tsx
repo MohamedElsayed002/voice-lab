@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import type { FormEvent } from "react"
 import { useTranslations } from "next-intl"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -35,6 +36,8 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   const [generationId, setGenerationId] = useState<string | null>(null)
   const [shouldPollGeneration, setShouldPollGeneration] = useState(false)
 
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null)
+
 
   const { mutate: generateTextMutate, isPending: generateTextLoading } = useGenerateTTS()
   const generationStatusQuery = useGenerationStatus(generationId, shouldPollGeneration)
@@ -67,9 +70,8 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
 
   const voicesQuery = useVoices()
 
-  const selectedOpenAIVoice = selectedProvider === "openai"
-    ? openai_voices.find((voice) => voice.name === selectedVoiceId)
-    : undefined
+  const selectedOpenAIVoice = selectedProvider === "openai" ? openai_voices.find((voice) => voice.name === selectedVoiceId) : undefined
+  
   const selectedVoice = selectedOpenAIVoice
     ? ({
         id: selectedOpenAIVoice.name,
@@ -106,9 +108,17 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
         },
       } : {}),
     }
+
+    const fingerprint = JSON.stringify(payload)
+
+    const idempotencyKey = idempotencyRef.current?.fingerprint === fingerprint ? idempotencyRef.current.key : crypto.randomUUID()
+    idempotencyRef.current = { fingerprint, key: idempotencyKey }
     
-    generateTextMutate(payload, {
+
+    generateTextMutate({ ...payload, idempotencyKey }, {
       onSuccess: (data) => {
+        if(!data) return
+        idempotencyRef.current = null
         toast.success(data.message)
         setGenerationId(data.generation_id)
         setGenerationQueued(data.generation_status === "queued" || data.generation_status === "processing")
@@ -117,10 +127,14 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
     })
   }
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    void form.handleSubmit(handleGenerate)(event)
+  }
+
   return (
     <form
       className="flex h-full min-h-0 flex-1 overflow-hidden"
-      onSubmit={form.handleSubmit(handleGenerate)}
+      onSubmit={handleSubmit}
     >
       <main className="studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto p-6" aria-label={t("title")}>
         <header className="flex items-center justify-between gap-4">

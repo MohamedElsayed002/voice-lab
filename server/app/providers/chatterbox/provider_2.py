@@ -10,6 +10,7 @@ from chatterbox.tts_turbo import ChatterboxTurboTTS
 
 
 from app.core.exceptions import TTSProviderError, UnsupportedLanguageError
+from app.core.config import settings
 from app.providers.base import AudioResult, TTSCapabilities, TTSProvider
 
 
@@ -19,6 +20,8 @@ from app.providers.base import AudioResult, TTSCapabilities, TTSProvider
 class ChatterboxTurboTTSProvider(TTSProvider):
     def __init__(self) -> None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
+        if device == "cpu":
+            torch.set_num_threads(settings.CHATTERBOX_CPU_THREADS)
         try:
             # chatterbox-tts 0.1.7 loads its configured multilingual model
             # through the device argument; it does not accept a t3_model kwarg.

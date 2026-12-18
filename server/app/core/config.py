@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000
     INNGEST_DEV: str | None = None
+    CHATTERBOX_CPU_THREADS: int = Field(default=2, ge=1)
 
     tts_provider: str = Field(
         default="mock",

@@ -697,7 +697,7 @@ export interface components {
             /** Generation Status */
             generation_status: string;
             /** Audio Url */
-            audio_url: string;
+            audio_url: string | null;
         };
         /**
          * GenerationStatus
@@ -1389,7 +1389,10 @@ export interface operations {
     create_generation_generation_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Unique identifier for request idempotency.Same key = cached response, prevents duplicate processing. Optional - if not provided, UUID will be auto-generated */
+                "Idempotency-Key": string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1400,13 +1403,20 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationResponse"];
                 };
+            };
+            /** @description Idempotency-Key conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
