@@ -46,6 +46,7 @@ class Generation(Base):
         default=GenerationStatus.QUEUED,
         server_default=GenerationStatus.QUEUED.value
     )
+    worker_run_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     status: Mapped[VisibilityStatus] = mapped_column(
         SAEnum(

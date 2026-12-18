@@ -7,10 +7,6 @@ from typing import Any
 import numpy as np
 import torch
 from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-# from chatterbox.mtl_tts import 
-# from chatterbox.tts_turbo import ChatterboxTurboTTS
-
-# ChatterboxTurboTTS.from_local(device="device")
 
 from app.core.exceptions import TTSProviderError, UnsupportedLanguageError
 from app.core.config import settings

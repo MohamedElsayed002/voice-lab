@@ -1,4 +1,3 @@
-# Hashes and verifies passwords
 import bcrypt
 from pwdlib import PasswordHash 
 

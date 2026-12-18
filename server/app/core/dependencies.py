@@ -39,7 +39,7 @@ def get_tts_provider(provider_name: str | None = None) -> TTSProvider:
         _created_tts_providers.append(provider)
         return provider
     if provider_name == "chatterbox-turbo":
-        from app.providers.chatterbox.provider_2 import ChatterboxTurboTTSProvider
+        from app.providers.chatterbox.turbo_provider import ChatterboxTurboTTSProvider
 
         provider = ChatterboxTurboTTSProvider()
         _created_tts_providers.append(provider)
@@ -54,6 +54,19 @@ def get_tts_provider(provider_name: str | None = None) -> TTSProvider:
             model=settings.openai_tts_model,
             voice=settings.openai_tts_voice,
             # voice=""
+        )
+        _created_tts_providers.append(provider)
+        return provider
+    if provider_name == "elevenlabs":
+        from elevenlabs import AsyncElevenLabs
+        from app.providers.elevenlabs.provider import ElevenLabsTTSProvider
+
+        if not settings.ELEVENLABS_API_KEY:
+            from app.core.exceptions import InvalidRequestError
+            raise InvalidRequestError("ELEVENLABS_API_KEY is required for ElevenLabs.")
+        provider = ElevenLabsTTSProvider(
+            client=AsyncElevenLabs(api_key=settings.ELEVENLABS_API_KEY),
+            model=settings.elevenlabs_tts_model,
         )
         _created_tts_providers.append(provider)
         return provider

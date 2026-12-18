@@ -9,7 +9,7 @@ import { AudioLines, PanelRightClose, PanelRightOpen } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useGenerateTTS, useGenerationStatus, useVoices } from "@/hooks/use-voices"
-import { openai_voices, Settings } from "./settings"
+import { elevenlabs, openai_voices, Settings } from "./settings"
 import { History } from "./history"
 import { VoiceAvatar } from "../voices/voice-avatar"
 import { VoiceOrb } from "@/components/shared/voice-orb"
@@ -71,6 +71,7 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   const voicesQuery = useVoices()
 
   const selectedOpenAIVoice = selectedProvider === "openai" ? openai_voices.find((voice) => voice.name === selectedVoiceId) : undefined
+  const selectedElevenLabsVoice = selectedProvider === "elevenlabs" ? elevenlabs.find((voice) => voice.name === selectedVoiceId) : undefined
   
   const selectedVoice = selectedOpenAIVoice
     ? ({
@@ -87,7 +88,9 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
         avatar_url: null,
         created_at: "",
       } as Voice)
-    : voicesQuery.data?.find((voice) => voice.id === selectedVoiceId)
+    : selectedElevenLabsVoice
+      ? ({ id: selectedElevenLabsVoice.name, user_id: "", name: selectedElevenLabsVoice.label, description: "", category: "general", language: "en", variant: "system", status: "private", reference_text: null, audio_url: "", avatar_url: null, created_at: "" } as Voice)
+      : voicesQuery.data?.find((voice) => voice.id === selectedVoiceId)
   const textTooLong = text.length > MAX_TEXT_LENGTH
 
   function handleGenerate(values: TextToSpeechFormValues) {
@@ -97,7 +100,7 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
       voice_id: values.voiceId,
       language: values.language,
       provider: values.provider,
-      ...(values.provider !== "openai" ? {
+      ...(values.provider.startsWith("chatterbox") ? {
         metadata: {
           exaggeration: values.exaggeration,
           min_p: values.min_p,
@@ -142,8 +145,8 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
             <h1 className="text-2xl font-semibold">{t("title")}</h1>
             {selectedVoice && (
               <div className="mt-3 flex min-w-0 items-center gap-3">
-                {selectedOpenAIVoice ? (
-                  <VoiceOrb seed={selectedOpenAIVoice.name} size={48} />
+                {selectedOpenAIVoice || selectedElevenLabsVoice ? (
+                  <VoiceOrb seed={selectedVoice.id} size={48} />
                 ) : (
                   <VoiceAvatar seed={selectedVoice.id} avatar={selectedVoice.avatar_url ?? undefined} name={selectedVoice.name} className="size-12" />
                 )}

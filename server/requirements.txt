@@ -28,3 +28,4 @@ torchaudio>=2.0,<3.0
 pwdlib[argon2]
 authlib
 inngest
+elevenlabs

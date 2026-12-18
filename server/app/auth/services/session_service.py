@@ -1,4 +1,3 @@
-# Creates, refreshes, and revokes sessions
 
 from datetime import datetime, timedelta, timezone 
 

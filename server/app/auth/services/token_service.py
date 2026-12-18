@@ -1,5 +1,3 @@
-# Creates and verifies access tokens
-
 import hashlib
 import secrets
 

@@ -88,6 +88,12 @@ class GenerationService:
             supports_voice_cloning = capabilities.supports_voice_cloning
             predefined_voices = capabilities.predefined_voices
 
+            if provider_name == "elevenlabs":
+                if not request.voice_id or not request.voice_id.strip():
+                    raise InvalidRequestError("An ElevenLabs voice ID is required.")
+                request.voice_id = request.voice_id.strip()
+                predefined_voices = (request.voice_id,)
+
             if not supports_voice_cloning and not capabilities.supports_predefined_voices:
                 raise InvalidRequestError(
                     "This provider does not support voice references or preset voices."
@@ -113,7 +119,7 @@ class GenerationService:
             voice_name = voice["name"]
         else:
             if request.voice_id not in predefined_voices:
-                raise InvalidRequestError("Unsupported OpenAI voice.")
+                raise InvalidRequestError("Unsupported preset voice.")
             generation_voice_id = None
             voice_name = request.voice_id
 
@@ -165,6 +171,12 @@ class GenerationService:
                     name="generation/queued",
                     data={
                         "generation_id": str(generation_id),
+                        "provider": provider_name,
+                        "concurrency_group": (
+                            "chatterbox"
+                            if provider_name.startswith("chatterbox")
+                            else provider_name
+                        ),
                         "language": request.language,
                         "metadata": request.metadata,
                     },

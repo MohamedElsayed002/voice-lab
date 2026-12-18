@@ -74,6 +74,11 @@ class Settings(BaseSettings):
     BEDROCK_MODEL_ID: str 
 
     OPENAI_API_KEY: str
+    ELEVENLABS_API_KEY: str = ""
+    elevenlabs_tts_model: str = Field(
+        default="eleven_multilingual_v2",
+        validation_alias=AliasChoices("ELEVENLABS_TTS_MODEL", "elevenlabs_tts_model"),
+    )
 
 
     SESSION_SECRET_KEY: str
@@ -109,13 +114,6 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",")]
 
-    # @property
-    # def neon_auth_issuer(self) -> str:
-    #     auth_origin_parts = urlsplit(self.NEON_AUTH_BASE_URL)
-    #     if not auth_origin_parts.scheme or not auth_origin_parts.netloc:
-    #         raise ValueError("NEON_AUTH_BASE_URL must be an absolute URL")
-
-    #     return f"{auth_origin_parts.scheme}://{auth_origin_parts.netloc}"
 
     @property
     def is_production(self) -> bool:

@@ -40,10 +40,17 @@ export const openai_voices = [
   { name: "verse", label: "Verse" }
 ]
 
+export const elevenlabs = [
+  { name: "JBFqnCBsd6RMkjVDRZzb", label: "George"},
+  { name: "EXAVITQu4vr4xnSDxMaL", label: "Sarah"},
+  { name: "onwK4e9ZLuTAKqWW03F9", label: "Daniel"},
+]
+
 const providers = [
   { id: 'chatterbox-turbo', name: 'Chatterbox Turbo' },
   { id: 'chatterbox', name: 'Chatterbox Multilingual V2' },
-  { id: 'openai', name: 'OpenAI' }
+  { id: 'openai', name: 'OpenAI' },
+  { id: 'elevenlabs', name: 'ElevenLabs' },
 ]
 
 export const Settings = ({
@@ -58,13 +65,18 @@ export const Settings = ({
   const voiceId = form.watch("voiceId")
   const selectedVoice = voices.find((voice) => voice.id === voiceId)
   const selectedOpenAIVoice = openai_voices.find((voice) => voice.name === voiceId)
+  const selectedElevenLabsVoice = elevenlabs.find((voice) => voice.name === voiceId)
+  const isElevenLabs = watchProvider === "elevenlabs"
+  const isPresetProvider = watchProvider === "openai" || isElevenLabs
   const requestedVoiceIsUnavailable =
-    watchProvider !== "openai" && Boolean(voiceId) && voicesQuery.isSuccess && !selectedVoice
+    !isPresetProvider && Boolean(voiceId) && voicesQuery.isSuccess && !selectedVoice
 
   const helperText = requestedVoiceIsUnavailable
     ? t("voiceUnavailable")
     : selectedOpenAIVoice
       ? "English · OpenAI voice"
+      : selectedElevenLabsVoice
+        ? `${selectedElevenLabsVoice.label} · ElevenLabs voice`
       : selectedVoice
         ? `${selectedVoice.language} · ${selectedVoice.category.replaceAll("_", " ")}`
         : t("chooseVoice")
@@ -98,7 +110,12 @@ export const Settings = ({
                   }
                   if (provider === "openai") {
                     form.setValue("voiceId", openai_voices[0].name, { shouldValidate: true })
-                  } else if (openai_voices.some((voice) => voice.name === form.getValues("voiceId"))) {
+                  } else if (provider === "elevenlabs") {
+                    form.setValue("voiceId", elevenlabs[0].name, { shouldValidate: true })
+                  } else if (
+                    openai_voices.some((voice) => voice.name === form.getValues("voiceId")) ||
+                    elevenlabs.some((voice) => voice.name === form.getValues("voiceId"))
+                  ) {
                     form.setValue("voiceId", "", { shouldValidate: true })
                   }
                 }}
@@ -137,16 +154,16 @@ export const Settings = ({
             <Select
               value={field.value || null}
               onValueChange={(value) => field.onChange(typeof value === "string" ? value : "")}
-              disabled={watchProvider === "openai" ? false : voicesQuery.isPending || voices.length === 0}
+              disabled={isPresetProvider ? false : voicesQuery.isPending || voices.length === 0}
             >
               <SelectTrigger
                 id="speech-voice"
                 className="h-12 w-full justify-start gap-2.5 rounded-xl px-2.5"
                 aria-describedby="speech-voice-description"
-                aria-busy={watchProvider !== "openai" && voicesQuery.isPending}
+                aria-busy={!isPresetProvider && voicesQuery.isPending}
               >
-                {watchProvider === "openai" && selectedOpenAIVoice ? (
-                  <VoiceOrb seed={selectedOpenAIVoice.name} size={28} />
+                {isPresetProvider && (selectedOpenAIVoice || selectedElevenLabsVoice) ? (
+                  <VoiceOrb seed={voiceId} size={28} />
                 ) : selectedVoice && (
                   selectedVoice.avatar_url ? (
                     <VoiceAvatar
@@ -161,14 +178,18 @@ export const Settings = ({
                 )}
                 <SelectValue className="min-w-0 flex-1">
                   {(value: unknown) => {
-                    const openAIVoice = typeof value === "string" && watchProvider === "openai"
-                      ? openai_voices.find((item) => item.name === value)
+                    const presetVoice = typeof value === "string"
+                      ? watchProvider === "openai"
+                        ? openai_voices.find((item) => item.name === value)
+                        : watchProvider === "elevenlabs"
+                          ? elevenlabs.find((item) => item.name === value)
+                          : undefined
                       : undefined
                     const voice = typeof value === "string"
                       ? voices.find((item) => item.id === value)
                       : undefined
 
-                    if (openAIVoice) return openAIVoice.label
+                    if (presetVoice) return presetVoice.label
                     if (voice) return voice.name
                     if (voicesQuery.isPending) return t("loadingVoices")
                     if (voicesQuery.isError) return t("voicesUnavailable")
@@ -180,7 +201,7 @@ export const Settings = ({
               <SelectContent>
                 <SelectGroup>
                   <SelectLabel>{t("availableVoices")}</SelectLabel>
-                  {watchProvider === "openai" ? openai_voices.map((voice) => (
+                  {isPresetProvider ? (watchProvider === "openai" ? openai_voices : elevenlabs).map((voice) => (
                     <SelectItem key={voice.name} value={voice.name} className="min-h-12 px-2 py-2">
                       <span className="flex items-center gap-2.5">
                         <VoiceOrb seed={voice.name} size={28} />
@@ -221,7 +242,7 @@ export const Settings = ({
             {t("chooseVoice")}
           </p>
         )}
-        {watchProvider !== "openai" && voicesQuery.isError && (
+        {!isPresetProvider && voicesQuery.isError && (
           <div className="flex items-center justify-between gap-3 text-xs text-destructive">
             <span>{t("loadVoicesError")}</span>
             <Button
@@ -312,7 +333,7 @@ export const Settings = ({
               aria-label={t("exaggerationAria")}
               min={0.25}
               max={2}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -345,7 +366,7 @@ export const Settings = ({
               aria-label={t("cfgWeightAria")}
               min={0.0}
               max={1.0}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -378,7 +399,7 @@ export const Settings = ({
               aria-label={t("temperatureAria")}
               min={0.05}
               max={2.0}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -409,7 +430,7 @@ export const Settings = ({
               id="voice-repetition_penalty"
               aria-label={t("repetitionPenaltyAria")}
               min={1.0}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               max={2.0}
               step={0.10}
               value={[field.value]}
@@ -443,7 +464,7 @@ export const Settings = ({
               aria-label={t("minPAria")}
               min={0.0}
               max={1.0}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               step={0.05}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
@@ -475,7 +496,7 @@ export const Settings = ({
               aria-label={t("topPAria")}
               min={0.0}
               max={1.0}
-              disabled={selectedProvider === "openai"}
+              disabled={selectedProvider === "openai" || selectedProvider === "elevenlabs"}
               step={0.10}
               value={[field.value]}
               onValueChange={(value) => field.onChange(Array.isArray(value) ? value[0] ?? 8 : value)}
