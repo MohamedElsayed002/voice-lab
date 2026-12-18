@@ -22,6 +22,7 @@ from app.providers.base import AudioResult
 
 logger = logging.getLogger(__name__)
 _GENERATION_CHUNK_SIZE = 100
+_GENERATION_RETRIES = 3
 
 
 def _split_text(text: str, max_length: int = _GENERATION_CHUNK_SIZE) -> list[str]:
@@ -69,7 +70,7 @@ def _combine_wav_segments(segments: list[bytes]) -> bytes:
 @inngest_client.create_function(
     fn_id="generation-audio-generation",
     trigger=inngest.TriggerEvent(event="generation/queued"),
-    retries=5
+    retries=_GENERATION_RETRIES
 )
 async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
     generation_id = str(ctx.event.data["generation_id"])
@@ -185,14 +186,17 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
             "mark-generation-completed", mark_generation_completed, storage_key
         )
     except Exception:
-        async with session_factory() as db:
-            result = await db.execute(
-                select(Generation).where(Generation.id == generation_id)
-            )
-            generation = result.scalar_one_or_none()
-            if generation is not None:
-                generation.generation_status = GenerationStatus.FAILED
-                await db.commit()
+        # Inngest numbers attempts from zero, so the configured retry count
+        # is also the final attempt number.
+        if ctx.attempt >= _GENERATION_RETRIES:
+            async with session_factory() as db:
+                result = await db.execute(
+                    select(Generation).where(Generation.id == generation_id)
+                )
+                generation = result.scalar_one_or_none()
+                if generation is not None:
+                    generation.generation_status = GenerationStatus.FAILED
+                    await db.commit()
         logger.exception("Audio generation failed for generation %s", generation_id)
         raise
 

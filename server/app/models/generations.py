@@ -43,8 +43,8 @@ class Generation(Base):
             values_callable=lambda enum: [item.value for item in enum],
         ),
         nullable=False,
-        default=GenerationStatus.IDLE,
-        server_default=GenerationStatus.IDLE.value
+        default=GenerationStatus.QUEUED,
+        server_default=GenerationStatus.QUEUED.value
     )
 
     status: Mapped[VisibilityStatus] = mapped_column(
