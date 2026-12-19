@@ -6,8 +6,9 @@ import { useRouter } from "@/i18n/navigation"
 import { LogOut } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { toast } from "sonner"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 
-export function SignOutButton() {
+export function SignOutButton({ menuItem = false }: { menuItem?: boolean }) {
   const t = useTranslations("Auth")
 
   const router = useRouter()
@@ -20,6 +21,15 @@ export function SignOutButton() {
         router.push("/login")
       }
     })
+  }
+
+  if (menuItem) {
+    return (
+      <DropdownMenuItem disabled={isPending} onClick={signOut}>
+        <LogOut aria-hidden="true" className="size-4" />
+        {t("signOut")}
+      </DropdownMenuItem>
+    )
   }
 
   return (

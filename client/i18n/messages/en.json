@@ -230,6 +230,10 @@
   },
   "UserDropdown": {
     "myAccount": "My account",
+    "appearance": "Appearance",
+    "lightMode": "Light",
+    "darkMode": "Dark",
+    "systemMode": "System",
     "settings": "Settings",
     "myVoices": "My voices",
     "favorites": "Favorites",

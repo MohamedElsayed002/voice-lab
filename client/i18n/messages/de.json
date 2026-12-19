@@ -229,6 +229,10 @@
   },
   "UserDropdown": {
     "myAccount": "Mein Konto",
+    "appearance": "Darstellung",
+    "lightMode": "Hell",
+    "darkMode": "Dunkel",
+    "systemMode": "System",
     "settings": "Einstellungen",
     "myVoices": "Meine Stimmen",
     "favorites": "Favoriten",

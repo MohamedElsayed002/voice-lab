@@ -229,6 +229,10 @@
   },
   "UserDropdown": {
     "myAccount": "حسابي",
+    "appearance": "المظهر",
+    "lightMode": "فاتح",
+    "darkMode": "داكن",
+    "systemMode": "النظام",
     "settings": "الإعدادات",
     "myVoices": "أصواتي",
     "favorites": "المفضلة",

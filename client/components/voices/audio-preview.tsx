@@ -25,7 +25,7 @@ function WaveformPlaceholder({ seed }: { seed: string }) {
       {bars.map((height, index) => (
         <span
           key={index}
-          className={`w-[3px] rounded-full ${index % 4 === 0 ? "bg-fuchsia-400" : "bg-violet-400/75"}`}
+          className="w-[3px] rounded-full bg-orange-500"
           style={{ height: `${height}%` }}
         />
       ))}
@@ -72,8 +72,8 @@ export function AudioPreview({
       barRadius: 3,
       normalize: true,
       cursorWidth: 0,
-      waveColor: "#8b5cf6",
-      progressColor: "#22d3ee",
+      waveColor: "#f97316",
+      progressColor: "#f97316",
       dragToSeek: true,
     })
     wavesurferRef.current = wave
@@ -112,7 +112,7 @@ export function AudioPreview({
         </div>
         {error && <p className="mt-1 truncate text-[10px] text-rose-300" title={error}>Preview failed: {error}</p>}
       </div>
-      <span className="shrink-0 font-mono text-[10px] tabular-nums text-slate-400">
+      <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
         {formatTime(active ? currentTime : duration)}{duration > 0 && !active ? ` / ${formatTime(duration)}` : ""}
       </span>
     </div>

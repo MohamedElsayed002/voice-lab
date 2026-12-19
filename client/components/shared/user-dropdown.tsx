@@ -14,13 +14,20 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar"
-import { UserRound } from "lucide-react"
+import { Monitor, Moon, Sun, UserRound } from "lucide-react"
 import { Link } from "@/i18n/navigation"
 import { useTranslations } from "next-intl"
+import { useTheme } from "next-themes"
+import {
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export const UserDropdown = () => {
     const t = useTranslations("UserDropdown")
     const user = useAuthStore((state) => state.user)
+    const { setTheme } = useTheme()
 
     return (
         <DropdownMenu>
@@ -48,6 +55,26 @@ export const UserDropdown = () => {
                             {t("settings")}
                         </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Sun aria-hidden="true" />
+                            {t("appearance")}
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent>
+                            <DropdownMenuItem onClick={() => setTheme("light")}>
+                                <Sun aria-hidden="true" />
+                                {t("lightMode")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setTheme("dark")}>
+                                <Moon aria-hidden="true" />
+                                {t("darkMode")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => setTheme("system")}>
+                                <Monitor aria-hidden="true" />
+                                {t("systemMode")}
+                            </DropdownMenuItem>
+                        </DropdownMenuSubContent>
+                    </DropdownMenuSub>
                     <DropdownMenuItem>
                         <Link href="/my-voices">
                             {t("myVoices")}
@@ -66,9 +93,7 @@ export const UserDropdown = () => {
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                    <DropdownMenuItem>
-                        <SignOutButton />
-                    </DropdownMenuItem>
+                    <SignOutButton menuItem />
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

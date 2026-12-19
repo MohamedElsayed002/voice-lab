@@ -136,17 +136,17 @@ export const SingleVoice = ({
     }
 
     return (
-        <article className="grid min-w-[1040px] grid-cols-[minmax(240px,1fr)_220px_140px_90px_140px_90px] items-center gap-4 border-b border-white/[0.06] px-4 py-4 transition-colors last:border-b-0 hover:bg-white/[0.025]">
+        <article className="grid min-w-[1040px] grid-cols-[minmax(240px,1fr)_220px_140px_90px_140px_90px] items-center gap-4 border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent/50">
             <Link
                 className="flex min-w-0 items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
                 href={`/my-voices/${voice.id}`}
             >
-                <Avatar className="size-10 shrink-0 rounded-lg border border-white/10 bg-[#24242b]">
+                <Avatar className="size-10 shrink-0 rounded-lg border border-border bg-muted">
                     <AvatarImage
                         alt={`${voice.name} avatar`}
                         src={voice.avatar_url ?? undefined}
                     />
-                    <AvatarFallback className="rounded-lg bg-violet-500/15 text-violet-100">
+                    <AvatarFallback className="rounded-lg bg-primary/10 text-primary">
                         {voice.name ? (
                             voice.name.slice(0, 2).toUpperCase()
                         ) : (
@@ -155,10 +155,10 @@ export const SingleVoice = ({
                     </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0">
-                    <h2 className="truncate text-sm font-semibold text-slate-100">
+                    <h2 className="truncate text-sm font-semibold text-foreground">
                         {voice.name}
                     </h2>
-                    <p className="mt-1 truncate text-xs text-slate-400">
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
                         {voice.description || "Custom voice"}
                     </p>
                 </div>
@@ -167,7 +167,7 @@ export const SingleVoice = ({
                 <button
                     aria-label={`${active ? "Pause" : "Play"} ${voice.name} sample`}
                     aria-pressed={active}
-                    className="grid size-8 shrink-0 place-items-center rounded-full bg-cyan-400 text-slate-950 transition-colors hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141419]"
+                    className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     onClick={togglePlayback}
                     type="button"
                 >
@@ -192,12 +192,12 @@ export const SingleVoice = ({
                             />
                         )}
                     </div>
-                    <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-slate-400">
+                    <div className="mt-1 flex justify-between font-mono text-[10px] tabular-nums text-muted-foreground">
                         <span>{formatTime(currentTime)}</span>
                         <span>{loading ? "Loading" : formatTime(duration)}</span>
                     </div>
                     {playbackError && (
-                        <p className="mt-1 truncate text-[10px] text-rose-300" role="alert">
+                        <p className="mt-1 truncate text-[10px] text-destructive" role="alert">
                             {playbackError}
                             <button
                                 className="ml-1 underline"
@@ -217,12 +217,12 @@ export const SingleVoice = ({
                     )}
                 </div>
             </div>
-            <span className="w-fit rounded-full border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-xs capitalize text-slate-300">
+            <span className="w-fit rounded-full border border-border bg-muted px-2.5 py-1 text-xs capitalize text-muted-foreground">
                 {voice.category.replaceAll("_", " ")}
             </span>
-            <span className="text-sm text-slate-300">{voice.language.toUpperCase()}</span>
+            <span className="text-sm text-foreground">{voice.language.toUpperCase()}</span>
             <time
-                className="text-xs text-slate-400"
+                className="text-xs text-muted-foreground"
                 dateTime={voice.created_at}
             >
                 {new Intl.DateTimeFormat("en-US", {
@@ -235,8 +235,8 @@ export const SingleVoice = ({
             <span
                 className={`w-fit rounded-full px-2.5 py-1 text-xs capitalize ${
                     voice.status === "public"
-                        ? "bg-cyan-500/10 text-cyan-300"
-                        : "bg-slate-500/15 text-slate-300"
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "bg-muted text-muted-foreground"
                 }`}
             >
                 {voice.status}

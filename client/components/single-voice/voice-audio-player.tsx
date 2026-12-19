@@ -93,22 +93,22 @@ export default function VoiceAudioPlayer({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] bg-[#141419] p-5 md:p-7"
+      className="rounded-2xl border border-border bg-card p-5 shadow-sm md:p-7"
       id="voice-sample"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Voice sample</h2>
+          <h2 className="text-base font-semibold text-card-foreground">Voice sample</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Reference recording for {voice.name}
           </p>
         </div>
-        <span className="rounded-md border border-cyan-400/15 bg-cyan-400/[0.06] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-cyan-300">
+        <span className="rounded-md border border-primary/20 bg-primary/5 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-primary">
           AUDIO PREVIEW
         </span>
       </div>
 
-      <div className="rounded-xl border border-white/[0.05] bg-[#0f1013] p-4 md:p-5">
+      <div className="rounded-xl border border-border  p-4 md:p-5">
         <div
           aria-label={`Waveform for ${voice.name}`}
           className="min-h-24"
@@ -119,7 +119,7 @@ export default function VoiceAudioPlayer({
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button
             aria-label={playing ? "Pause voice sample" : "Play voice sample"}
-            className="size-10 rounded-full bg-primary text-white hover:bg-primary/80"
+            className="size-10 rounded-full bg-primary text-primary-foreground hover:bg-primary/90"
             disabled={loading || Boolean(error)}
             onClick={togglePlayback}
             size="icon"
@@ -132,7 +132,7 @@ export default function VoiceAudioPlayer({
             )}
           </Button>
 
-          <span aria-live="off" className="min-w-[94px] font-mono text-xs tabular-nums text-slate-300">
+          <span aria-live="off" className="min-w-[94px] font-mono text-xs tabular-nums text-muted-foreground">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
 
@@ -142,7 +142,7 @@ export default function VoiceAudioPlayer({
 
           {error && (
             <>
-              <p className="text-xs text-rose-300" role="alert">{error}</p>
+              <p className="text-xs text-destructive" role="alert">{error}</p>
               <Button
                 onClick={() => setReloadVersion((version) => version + 1)}
                 size="sm"
@@ -155,7 +155,7 @@ export default function VoiceAudioPlayer({
           )}
 
           <div className="ml-auto flex items-center gap-2">
-            <Volume2 aria-hidden="true" className="size-4 text-slate-400" />
+            <Volume2 aria-hidden="true" className="size-4 text-muted-foreground" />
             <input
               aria-label="Sample volume"
               className="w-20 cursor-pointer accent-cyan-400"

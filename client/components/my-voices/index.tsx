@@ -60,8 +60,8 @@ export const MyVoices = () => {
             ) : voices.length === 0 ? (
                 <EmptyVoices />
             ) : (
-                <div className="min-w-0 overflow-x-auto rounded-xl border border-white/[0.08] bg-[#141419]">
-                    <div className="grid min-w-[1040px] grid-cols-[minmax(240px,1fr)_220px_140px_90px_140px_90px] gap-4 border-b border-white/[0.08] px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                <div className="min-w-0 overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+                    <div className="grid min-w-[1040px] grid-cols-[minmax(240px,1fr)_220px_140px_90px_140px_90px] gap-4 border-b border-border px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                         <span>Voice</span>
                         <span>Sample</span>
                         <span>Category</span>

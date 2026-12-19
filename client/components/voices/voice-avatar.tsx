@@ -27,10 +27,10 @@ export function VoiceAvatar({
 
     return (
         <Avatar
-            className={cn("size-10 border-white/10 bg-[#24242b] shadow-xs",className)}
+            className={cn("size-10 border-border bg-muted shadow-xs",className)}
         >
             <AvatarImage  src={avatar ? avatar : avatarUrl} alt={name} />
-            <AvatarFallback className="bg-[#24242b] text-xs font-semibold text-violet-100">
+            <AvatarFallback className="bg-muted text-xs font-semibold text-primary">
                 {name.slice(0,2).toUpperCase()}
             </AvatarFallback>
         </Avatar>

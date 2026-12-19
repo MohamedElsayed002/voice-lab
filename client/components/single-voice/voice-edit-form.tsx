@@ -99,7 +99,7 @@ export default function VoiceEditForm({
 
   return (
     <section
-      className="rounded-2xl border border-white/[0.08] bg-[#141419] p-6 md:p-8"
+      className="rounded-2xl border border-border bg-card p-6 shadow-sm md:p-8"
       id={id}
     >
       <div className="mb-6">
@@ -279,7 +279,7 @@ export default function VoiceEditForm({
           />
         </FieldGroup>
 
-        <div className="flex justify-end border-t border-white/[0.08] pt-5">
+        <div className="flex justify-end border-t border-border pt-5">
           <Button type="submit">Update voice</Button>
         </div>
       </form>

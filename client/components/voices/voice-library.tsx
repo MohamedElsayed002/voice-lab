@@ -56,27 +56,27 @@ export function VoiceLibrary() {
   }
 
   return (
-    <div className="min-h-full bg-[#101014] text-slate-100">
+    <div className="min-h-full">
       <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-8">
         <header className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-violet-300">
-              <Sparkles className="size-3.5" /> Your voice collection
+            <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">
+              Your voice collection
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[30px]">Voice Lab</h1>
-            <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400 sm:text-sm">
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-[30px]">Voice Lab</h1>
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-sm">
               Explore your AI voices, preview their sound, and choose the right voice for your next project.
             </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            <div className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.03] px-3 text-xs text-slate-300">
-              <AudioLines className="size-3.5 text-cyan-300" />
-              <span><strong className="text-white">{voices.length}</strong> voices</span>
+            <div className="flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs text-muted-foreground">
+              <AudioLines className="size-3.5 text-primary" />
+              <span><strong className="text-card-foreground">{voices.length}</strong> voices</span>
             </div>
             {targetVoiceId && (
               <Link
                 href={`/text-to-speech?voiceId=${encodeURIComponent(targetVoiceId)}`}
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-violet-600 px-3 text-xs font-semibold text-white transition hover:bg-violet-500"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition hover:bg-primary/90"
               >
                 <Mic2 className="size-3.5" /> Generate speech with this voice
               </Link>
@@ -107,30 +107,30 @@ export function VoiceLibrary() {
         {voicesQuery.isPending ? (
           <section aria-busy="true" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {Array.from({ length: 8 }, (_, index) => (
-              <Skeleton key={index} className="h-[220px] animate-pulse rounded-xl border border-white/[0.07] bg-white/[0.03]" />
+            <Skeleton key={index} className="h-[220px] animate-pulse rounded-xl border border-border bg-card" />
             ))}
           </section>
         ) : voicesQuery.isError ? (
-          <section className="rounded-xl border border-rose-400/20 bg-rose-400/[0.05] p-6 text-sm text-slate-300">
+          <section className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-sm text-foreground">
             Couldn’t load the voice library. Check that the voice service is running, then refresh this page.
           </section>
         ) : filteredVoices.length === 0 ? (
-          <section className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.12] bg-white/[0.02] px-6 text-center">
-            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-violet-500/10 text-violet-300"><AudioLines className="size-5" /></span>
-            <h2 className="text-sm font-semibold text-white">{voices.length ? "No matching voices" : "Your voice library is ready"}</h2>
-            <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
+          <section className="flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card/50 px-6 text-center">
+            <span className="mb-3 grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><AudioLines className="size-5" /></span>
+            <h2 className="text-sm font-semibold text-foreground">{voices.length ? "No matching voices" : "Your voice library is ready"}</h2>
+            <p className="mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
               {voices.length ? "Try another search or clear a filter." : "Voices from your service will appear here with playable waveform previews."}
             </p>
           </section>
         ) : visibleVoices.length === 0 ? (
-          <section className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-6 text-center text-xs text-slate-400">
+          <section className="rounded-xl border border-border bg-card p-6 text-center text-xs text-muted-foreground">
             This voice is shown in the preview above.
           </section>
         ) : (
           <>
             <div className="mb-3 flex items-center justify-between px-0.5">
-              <h2 className="text-xs font-semibold text-slate-200">Browse voices <span className="ml-1.5 font-normal text-slate-500">{visibleVoices.length}</span></h2>
-              {params.voice && <button type="button" onClick={() => void setSelectedVoice(null)} className="text-[10px] text-violet-300 hover:text-violet-200">Clear selection</button>}
+              <h2 className="text-xs font-semibold text-foreground">Browse voices <span className="ml-1.5 font-normal text-muted-foreground">{visibleVoices.length}</span></h2>
+              {params.voice && <button type="button" onClick={() => void setSelectedVoice(null)} className="text-[10px] text-primary hover:text-primary/80">Clear selection</button>}
             </div>
             <section aria-label="Available voices" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {visibleVoices.map((voice) => (

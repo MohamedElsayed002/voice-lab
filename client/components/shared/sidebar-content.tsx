@@ -17,7 +17,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarTrigger,
-  useSidebar,
 } from "@/components/ui/sidebar";
 import {
   type LucideIcon,
@@ -29,7 +28,7 @@ import {
   Headphones,
   MessagesSquare,
 } from "lucide-react";
-import { useAuthStore } from "@/store/auth.store";
+import { SidebarAccountMenu } from "@/components/shared/sidebar-account-menu";
 
 interface MenuItem {
   title: string;
@@ -88,8 +87,6 @@ export function DashboardSidebar() {
   const locale = useLocale();
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
-  const { open } = useSidebar();
-  const user = useAuthStore((state) => state.user);
   const mainMenuItems: MenuItem[] = [
     {
       title: t("dashboard"),
@@ -176,13 +173,7 @@ export function DashboardSidebar() {
         <div className="border-b border-dashed border-border" />
         <SidebarFooter className="gap-3 py-3">
           <SidebarMenu>
-            <SidebarMenuItem className="flex items-center">
-              {/* User button */}
-              <span className="flex size-8 items-center justify-center rounded-full bg-red-100 text-sm text-red-900">
-                {(user?.name ?? user?.email ?? "A").charAt(0).toUpperCase()}
-              </span>
-              {open && <p className="hidden truncate text-sm md:block">{user?.name ?? user?.email ?? t("account")}</p>}
-            </SidebarMenuItem>
+            <SidebarAccountMenu />
           </SidebarMenu>
         </SidebarFooter>
         <SidebarRail />
