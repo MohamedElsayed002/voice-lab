@@ -79,6 +79,10 @@ class Generation(Base):
         default=0,
         server_default="0",
     )
+    execution_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
 
     status: Mapped[VisibilityStatus] = mapped_column(
         SAEnum(

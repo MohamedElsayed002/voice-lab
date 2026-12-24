@@ -4,7 +4,11 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from typing import TypeVar
 
-from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError
+from sqlalchemy.exc import (
+    InterfaceError,
+    OperationalError,
+    TimeoutError as SQLAlchemyTimeoutError,
+)
 
 from app.repositories.generation_lease import (
     LEASE_DURATION_SECONDS,
@@ -22,7 +26,7 @@ MAX_RENEWAL_CALL_SECONDS = 10
 _TRANSIENT_DATABASE_ERRORS = (
     OperationalError,
     InterfaceError,
-    TimeoutError,
+    SQLAlchemyTimeoutError,
     asyncio.TimeoutError,
 )
 
@@ -42,6 +46,23 @@ def _lease_deadline(lease_expires_at: str) -> float:
     ).total_seconds()
     loop = asyncio.get_running_loop()
     return loop.time() + max(0, remaining - LEASE_CLOCK_SKEW_MARGIN_SECONDS)
+
+
+def _execution_deadline(
+    execution_started_at: str,
+    max_execution_seconds: float,
+) -> float:
+    started_at = datetime.fromisoformat(execution_started_at)
+    if started_at.tzinfo is None:
+        raise ValueError("Execution start timestamp must include a timezone")
+    if max_execution_seconds <= 0:
+        raise ValueError("Maximum execution time must be positive")
+
+    elapsed = (
+        datetime.now(timezone.utc) - started_at.astimezone(timezone.utc)
+    ).total_seconds()
+    loop = asyncio.get_running_loop()
+    return loop.time() + max(0, max_execution_seconds - elapsed)
 
 
 async def _renew_lease_with_retry(
@@ -122,15 +143,45 @@ async def run_with_heartbeat(
     worker_run_id: str,
     lease_token: str,
     lease_expires_at: str,
+    execution_started_at: str,
+    max_execution_seconds: float,
     operation: Callable[[], Awaitable[ResultT]],
 ) -> ResultT:
-    lease_deadline = _lease_deadline(lease_expires_at)
-    lease_deadline = await _renew_lease_with_retry(
-        generation_id,
-        worker_run_id,
-        lease_token,
-        lease_deadline,
+    execution_deadline = _execution_deadline(
+        execution_started_at,
+        max_execution_seconds,
     )
+    loop = asyncio.get_running_loop()
+    timeout_message = (
+        f"Generation {generation_id} exceeded its maximum execution time "
+        f"of {max_execution_seconds:g} seconds"
+    )
+    if loop.time() >= execution_deadline:
+        raise TimeoutError(timeout_message)
+
+    renewal_task = asyncio.create_task(
+        _renew_lease_with_retry(
+            generation_id,
+            worker_run_id,
+            lease_token,
+            _lease_deadline(lease_expires_at),
+        )
+    )
+    try:
+        done, _ = await asyncio.wait(
+            (renewal_task,),
+            timeout=max(0, execution_deadline - loop.time()),
+        )
+        if not done:
+            raise TimeoutError(timeout_message)
+        lease_deadline = await renewal_task
+    finally:
+        if not renewal_task.done():
+            renewal_task.cancel()
+        await asyncio.gather(renewal_task, return_exceptions=True)
+
+    if loop.time() >= execution_deadline:
+        raise TimeoutError(timeout_message)
 
     stop_event = asyncio.Event()
     heartbeat_task = asyncio.create_task(
@@ -147,8 +198,11 @@ async def run_with_heartbeat(
     try:
         done, _ = await asyncio.wait(
             (operation_task, heartbeat_task),
+            timeout=max(0, execution_deadline - loop.time()),
             return_when=asyncio.FIRST_COMPLETED,
         )
+        if not done:
+            raise TimeoutError(timeout_message)
         if operation_task in done:
             return await operation_task
 

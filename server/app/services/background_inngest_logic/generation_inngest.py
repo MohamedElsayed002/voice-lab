@@ -23,6 +23,10 @@ from app.services.background_inngest_logic.heartbeat import (
     LeaseLostError,
     run_with_heartbeat,
 )
+from app.services.background_inngest_logic.orphaned_generation_audio import (
+    cleanup_orphaned_generation_audio,
+    delete_generation_audio_object,
+)
 from app.services.voice_generation.audio_assembly import audio_content_type
 from app.services.voice_generation.preset_voice_service import (
     PresetVoiceGenerationService,
@@ -34,6 +38,7 @@ from app.services.voices_services import VoiceService
 
 logger = logging.getLogger(__name__)
 _GENERATION_RETRIES = 3
+MAX_GENERATION_EXECUTION_SECONDS = 30 * 60
 
 
 async def handle_generation_failure(ctx: inngest.Context) -> None:
@@ -103,6 +108,9 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
             "lease_token": generation_claim.lease_token,
             "attempt_number": generation_claim.attempt_number,
             "lease_expires_at": generation_claim.lease_expires_at.isoformat(),
+            "execution_started_at": (
+                generation_claim.execution_started_at.isoformat()
+            ),
         }
 
     async def generate_and_store_audio(generation: dict[str, Any]) -> str:
@@ -157,6 +165,17 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
             storage_key,
         )
         if not completed:
+            try:
+                await delete_generation_audio_object(storage_key)
+            except Exception as error:
+                logger.exception(
+                    "Immediate cleanup failed after generation lease loss; "
+                    "the orphan cleanup job will retry"
+                )
+                raise LeaseLostError(
+                    f"Worker no longer owns generation {generation_id}; "
+                    "audio cleanup failed"
+                ) from error
             raise LeaseLostError(
                 f"Worker no longer owns generation {generation_id}"
             )
@@ -192,6 +211,8 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
             worker_run_id=ctx.run_id,
             lease_token=lease_token,
             lease_expires_at=generation_data["lease_expires_at"],
+            execution_started_at=generation_data["execution_started_at"],
+            max_execution_seconds=MAX_GENERATION_EXECUTION_SECONDS,
             operation=lambda: generate_and_complete(generation_data),
         )
     except Exception:
@@ -199,4 +220,7 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
         raise
 
 
-functions = [generate_generation_audio]
+functions = [
+    generate_generation_audio,
+    cleanup_orphaned_generation_audio,
+]

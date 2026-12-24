@@ -60,6 +60,10 @@ class ChatterboxTurboTTSProvider(TTSProvider):
         if voice_reference is not None:
             kwargs["audio_prompt_path"] = voice_reference
 
+        tokenizer = self.model.s3gen.tokenizer
+        if tokenizer._mel_filters.dtype != torch.float32:
+            tokenizer._mel_filters = tokenizer._mel_filters.to(dtype=torch.float32)
+
         waveform = self.model.generate(text,**kwargs,)
         sample_rate = self.model.sr
         samples = waveform.detach().to(device="cpu", dtype=torch.float32).squeeze()

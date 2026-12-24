@@ -26,6 +26,7 @@ class GenerationClaim:
     lease_token: str
     attempt_number: int
     lease_expires_at: datetime
+    execution_started_at: datetime
 
 
 def lease_expires_at_expression() -> ColumnElement[datetime]:
@@ -61,6 +62,10 @@ async def claim_generation(
                 heartbeat_at=func.now(),
                 lease_expires_at=lease_expires_at_expression(),
                 attempt_number=Generation.attempt_number + 1,
+                execution_started_at=func.coalesce(
+                    Generation.execution_started_at,
+                    func.now(),
+                ),
             )
             .returning(
                 Generation.id,
@@ -72,13 +77,18 @@ async def claim_generation(
                 Generation.lease_token,
                 Generation.attempt_number,
                 Generation.lease_expires_at,
+                Generation.execution_started_at,
             )
         )
         row = result.one_or_none()
         if row is None:
             return None
         await db.commit()
-        if row.lease_token != lease_token or row.lease_expires_at is None:
+        if (
+            row.lease_token != lease_token
+            or row.lease_expires_at is None
+            or row.execution_started_at is None
+        ):
             raise RuntimeError("Claimed generation has incomplete lease data")
         return GenerationClaim(
             id=row.id,
@@ -90,6 +100,7 @@ async def claim_generation(
             lease_token=row.lease_token,
             attempt_number=row.attempt_number,
             lease_expires_at=row.lease_expires_at,
+            execution_started_at=row.execution_started_at,
         )
 
 

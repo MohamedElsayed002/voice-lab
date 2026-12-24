@@ -81,6 +81,7 @@ async def test_claim_generation_assigns_a_fresh_fenced_lease(
         lease_token="new-token",
         attempt_number=2,
         lease_expires_at=datetime.now(timezone.utc) + timedelta(minutes=2),
+        execution_started_at=datetime.now(timezone.utc),
     )
     session = FakeSession(rowcount=1, scalar_value=generation)
     monkeypatch.setattr(generation_lease, "session_factory", lambda: session)
@@ -91,6 +92,7 @@ async def test_claim_generation_assigns_a_fresh_fenced_lease(
     assert claimed is not None
     assert claimed.lease_token == "new-token"
     assert claimed.attempt_number == 2
+    assert claimed.execution_started_at == generation.execution_started_at
     assert session.committed
     sql = str(session.statement.compile(dialect=postgresql.dialect()))
     assert "generations.generation_status =" in sql
@@ -98,6 +100,7 @@ async def test_claim_generation_assigns_a_fresh_fenced_lease(
     assert "generations.lease_expires_at <= now()" in sql
     assert "lease_token=" in sql
     assert "attempt_number=" in sql
+    assert "coalesce(generations.execution_started_at, now())" in sql
     assert "INTERVAL '120 seconds'" in sql
 
 
@@ -290,6 +293,8 @@ async def test_heartbeat_loss_cancels_audio_operation(
             lease_expires_at=(
                 datetime.now(timezone.utc) + timedelta(minutes=2)
             ).isoformat(),
+            execution_started_at=datetime.now(timezone.utc).isoformat(),
+            max_execution_seconds=30,
             operation=operation,
         )
 
@@ -324,6 +329,86 @@ async def test_stale_lease_prevents_operation_from_starting(
             lease_expires_at=(
                 datetime.now(timezone.utc) + timedelta(minutes=2)
             ).isoformat(),
+            execution_started_at=datetime.now(timezone.utc).isoformat(),
+            max_execution_seconds=30,
+            operation=operation,
+        )
+
+    assert not operation_started
+
+
+@pytest.mark.asyncio
+async def test_execution_deadline_cancels_a_stuck_operation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    operation_started = asyncio.Event()
+    operation_cancelled = asyncio.Event()
+
+    async def renew_lease(
+        _generation_id: str,
+        _worker_run_id: str,
+        _lease_token: str,
+    ) -> bool:
+        return True
+
+    async def operation() -> None:
+        operation_started.set()
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            operation_cancelled.set()
+            raise
+
+    monkeypatch.setattr(heartbeat, "renew_lease", renew_lease)
+
+    with pytest.raises(TimeoutError, match="maximum execution time"):
+        await heartbeat.run_with_heartbeat(
+            generation_id="generation-1",
+            worker_run_id="run-1",
+            lease_token="lease-token",
+            lease_expires_at=(
+                datetime.now(timezone.utc) + timedelta(minutes=2)
+            ).isoformat(),
+            execution_started_at=datetime.now(timezone.utc).isoformat(),
+            max_execution_seconds=0.01,
+            operation=operation,
+        )
+
+    assert operation_started.is_set()
+    assert operation_cancelled.is_set()
+
+
+@pytest.mark.asyncio
+async def test_expired_total_deadline_does_not_start_a_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    operation_started = False
+
+    async def renew_lease(
+        _generation_id: str,
+        _worker_run_id: str,
+        _lease_token: str,
+    ) -> bool:
+        return True
+
+    async def operation() -> None:
+        nonlocal operation_started
+        operation_started = True
+
+    monkeypatch.setattr(heartbeat, "renew_lease", renew_lease)
+
+    with pytest.raises(TimeoutError, match="maximum execution time"):
+        await heartbeat.run_with_heartbeat(
+            generation_id="generation-1",
+            worker_run_id="run-1",
+            lease_token="lease-token",
+            lease_expires_at=(
+                datetime.now(timezone.utc) + timedelta(minutes=2)
+            ).isoformat(),
+            execution_started_at=(
+                datetime.now(timezone.utc) - timedelta(seconds=30)
+            ).isoformat(),
+            max_execution_seconds=10,
             operation=operation,
         )
 
