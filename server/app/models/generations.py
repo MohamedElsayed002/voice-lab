@@ -1,6 +1,16 @@
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Enum as SAEnum, Float, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    DateTime,
+    Enum as SAEnum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, foreign, mapped_column, relationship
 
 from app.db.base import Base, generate_random_uuid
@@ -17,6 +27,11 @@ class Generation(Base):
         Index("ix_generations_user_id", "user_id"),
         Index("ix_generations_voice_id", "voice_id"),
         Index("ix_generations_status", "status"),
+        Index(
+            "ix_generations_status_lease_expires",
+            "generation_status",
+            "lease_expires_at",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_random_uuid)
@@ -47,6 +62,23 @@ class Generation(Base):
         server_default=GenerationStatus.QUEUED.value
     )
     worker_run_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+
+    heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    lease_token: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    attempt_number: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
 
     status: Mapped[VisibilityStatus] = mapped_column(
         SAEnum(

@@ -117,7 +117,6 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
     const idempotencyKey = idempotencyRef.current?.fingerprint === fingerprint ? idempotencyRef.current.key : crypto.randomUUID()
     idempotencyRef.current = { fingerprint, key: idempotencyKey }
     
-
     generateTextMutate({ ...payload, idempotencyKey }, {
       onSuccess: (data) => {
         if(!data) return

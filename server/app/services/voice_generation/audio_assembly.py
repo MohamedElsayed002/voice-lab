@@ -60,3 +60,38 @@ def _combine_wav_segments(segments: list[bytes]) -> bytes:
         for segment_frames in frames:
             wav_file.writeframes(segment_frames)
     return output.getvalue()
+
+
+
+def get_duration(path):
+
+    p = str(path)
+    import contextlib
+    import wave 
+
+    try:
+        with contextlib.closing(wave.open(p,"rb")) as w:
+            if w.getframerate():
+                return round(w.getnframes() / w.getframerate(),1)
+    except Exception:
+        pass
+
+    try:
+        from scipy.io.wavfile import read as _wr
+
+        sr, data = _wr(p)
+
+        if sr:
+            return round(len(data) / sr , 1)
+    except Exception:
+        pass
+
+    try:
+        import torchaudio
+
+        wav_t, sr = torchaudio.load(p)
+        if sr:
+            return round(wav_t.shape[-1] / sr,1)
+    except Exception:
+        pass
+    return 0.0

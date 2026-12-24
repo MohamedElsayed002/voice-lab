@@ -1,17 +1,22 @@
+import logging
 from tempfile import TemporaryDirectory
 from pathlib import Path
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.core.database import session_factory
 from app.providers.base import AudioResult, TTSProvider
-from app.services.voice_generation.audio_assembly import assemble_audio_segments
+from app.services.voice_generation.audio_assembly import (
+    assemble_audio_segments,
+    get_duration,
+)
 from app.services.voice_generation.text_chunking import split_chatterbox_text
 from app.services.voices_services import VoiceService
 
+logger = logging.getLogger(__name__)
 
 class VoiceCloningGenerationService:
-    """Generate speech from a user's stored reference voice."""
+    """
+        Generate speech from a user's stored reference voice.
+    """
 
     def __init__(self, voice_service: VoiceService) -> None:
         self.voice_service = voice_service
@@ -37,6 +42,12 @@ class VoiceCloningGenerationService:
         with TemporaryDirectory(prefix="voice-reference-") as temp_dir:
             reference_path = Path(temp_dir) / "reference.wav"
             reference_path.write_bytes(reference_audio)
+            if provider_name.startswith("chatterbox"):
+                audio_duration = get_duration(reference_path)
+                logger.info(
+                    "Chatterbox reference voice duration: %.1f seconds",
+                    audio_duration,
+                )
             text_chunks = (
                 split_chatterbox_text(text)
                 if provider_name.startswith("chatterbox")
@@ -51,5 +62,4 @@ class VoiceCloningGenerationService:
                 )
                 for chunk in text_chunks
             ]
-
         return assemble_audio_segments(segments)

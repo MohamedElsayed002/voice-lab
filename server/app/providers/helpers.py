@@ -9,7 +9,7 @@ from app.providers.base import AudioResult, TTSProvider
 from app.schema.dialogue import DialogueRequest, DialogueSegment
 from app.services.voices_services import VoiceService
 from app.core.storage.local_storage import StorageBackend
-
+from app.services.voice_generation.audio_assembly import get_duration
 import io
 import wave
 
@@ -41,6 +41,8 @@ async def synthesize_dialogue(
         )
         with TemporaryDirectory(prefix="voice-reference-") as temp_dir:
             reference_path = Path(temp_dir) / "reference.wav"
+            audio_duration = get_duration(reference_path)
+            print("AUDIO_DURATION", audio_duration)
             reference_path.write_bytes(reference_audio)
             result = await provider.generate(
                 text=segment.text,

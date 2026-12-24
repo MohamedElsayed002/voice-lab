@@ -72,7 +72,6 @@ app.add_middleware(
         "X-Requested-With",
         "Idempotency-Key",
     ],
-    # allow_headers=["*"],
     expose_headers=["Accept-Ranges", "Content-Range", "Content-Length", "ETag"],
     max_age=3000,
 )
@@ -112,7 +111,6 @@ async def create_generation(
     user_id = user.get("id")
     if user_id is None:
         raise HTTPException(status_code=401, detail="A valid authenticated user is required")
-
     result, status_code = await service.create_generation(
         request, user_id, idempotency_key
     )

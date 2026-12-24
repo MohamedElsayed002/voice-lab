@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { UserDropdown } from "@/components/shared/user-dropdown";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { ThemeProvider } from "@/provider/theme";
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getTranslations("SiteMetadata");
@@ -43,8 +44,15 @@ async function StudioLayoutContent({ children }: { children: ReactNode }) {
 
 export default function StudioLayout({ children }: { children: ReactNode }) {
     return (
-        <Suspense fallback={<main aria-busy="true" className="min-h-svh" />}>
-            <StudioLayoutContent>{children}</StudioLayoutContent>
-        </Suspense>
+        <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+        >
+            <Suspense fallback={<main aria-busy="true" className="min-h-svh" />}>
+                <StudioLayoutContent>{children}</StudioLayoutContent>
+            </Suspense>
+        </ThemeProvider>
     );
 }

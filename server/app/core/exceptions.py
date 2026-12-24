@@ -65,3 +65,11 @@ class TTSProviderRateLimitError(TTSProviderError):
 class UnsupportedLanguageError(TTSProviderError):
     status_code = 422 
     error_code = "voice_reference_error"
+
+
+class LeaseLostError(RuntimeError):
+    pass
+
+
+class LeaseRenewalError(RuntimeError):
+    pass

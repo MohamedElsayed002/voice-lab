@@ -26,6 +26,8 @@ class ChatterboxTurboTTSProvider(TTSProvider):
             # chatterbox-tts 0.1.7 loads its configured multilingual model
             # through the device argument; it does not accept a t3_model kwarg.
             self.model = ChatterboxTurboTTS.from_pretrained(device=device)
+            tokenizer = self.model.s3gen.tokenizer
+            tokenizer._mel_filters = tokenizer._mel_filters.to(dtype=torch.float32)
         except OSError as exc:
             if exc.errno == 1455 or "paging file is too small" in str(exc).lower():
                 raise TTSProviderError(

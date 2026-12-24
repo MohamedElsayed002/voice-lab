@@ -1,9 +1,10 @@
 import asyncio
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import inngest
-from sqlalchemy import or_, select, update
+from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import session_factory
@@ -12,7 +13,16 @@ from app.core.exceptions import GenerationNotFoundError
 from app.core.storage import create_s3_client
 from app.inngest.client import inngest_client
 from app.models.generations import Generation
+from app.repositories.generation_lease import (
+    claim_generation,
+    complete_generation,
+    fail_generation_for_run,
+)
 from app.schema.visibility import GenerationStatus
+from app.services.background_inngest_logic.heartbeat import (
+    LeaseLostError,
+    run_with_heartbeat,
+)
 from app.services.voice_generation.audio_assembly import audio_content_type
 from app.services.voice_generation.preset_voice_service import (
     PresetVoiceGenerationService,
@@ -26,60 +36,74 @@ logger = logging.getLogger(__name__)
 _GENERATION_RETRIES = 3
 
 
+async def handle_generation_failure(ctx: inngest.Context) -> None:
+    failure_data = ctx.event.data
+    original_event = failure_data.get("event")
+    run_id = failure_data.get("run_id")
+    if not isinstance(original_event, Mapping):
+        raise ValueError("Inngest failure event is missing the original event")
+    original_data = original_event.get("data")
+    if not isinstance(original_data, Mapping):
+        raise ValueError("Original generation event is missing its data")
+
+    generation_id = original_data.get("generation_id")
+    if not isinstance(generation_id, str) or not generation_id:
+        raise ValueError("Original generation event is missing generation_id")
+    if not isinstance(run_id, str) or not run_id:
+        raise ValueError("Inngest failure event is missing run_id")
+
+    failed = await ctx.step.run(
+        "mark-generation-failed",
+        fail_generation_for_run,
+        generation_id,
+        run_id,
+    )
+    if not failed:
+        logger.info(
+            "Not marking generation %s failed because run %s no longer owns it",
+            generation_id,
+            run_id,
+        )
+
+
 @inngest_client.create_function(
     fn_id="generation-audio-generation",
     trigger=inngest.TriggerEvent(event="generation/queued"),
     concurrency=[
         inngest.Concurrency(limit=1, key="event.data.concurrency_group")
     ],
-    retries=_GENERATION_RETRIES
+    retries=_GENERATION_RETRIES,
+    on_failure=handle_generation_failure,
 )
 async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
     generation_id = str(ctx.event.data["generation_id"])
     language = str(ctx.event.data["language"])
     metadata = dict(ctx.event.data.get("metadata") or {})
 
-    async def claim_generation() -> dict[str, Any]:
-        async with session_factory() as db:
-            result = await db.execute(
-                update(Generation)
-                .where(
-                    Generation.id == generation_id,
-                    or_(
-                        Generation.generation_status == GenerationStatus.QUEUED,
-                        (
-                            (Generation.generation_status == GenerationStatus.PROCESSING)
-                            & (Generation.worker_run_id == ctx.run_id)
-                        ),
-                    ),
-                )
-                .values(
-                    generation_status=GenerationStatus.PROCESSING,
-                    worker_run_id=ctx.run_id,
-                )
-                .returning(Generation)
-                .execution_options(populate_existing=True)
-            )
-            generation = result.scalar_one_or_none()
-            if generation is None:
+    async def claim_generation_for_worker() -> dict[str, Any]:
+        generation_claim = await claim_generation(generation_id, ctx.run_id)
+        if generation_claim is None:
+            async with session_factory() as db:
                 exists = await db.scalar(
                     select(Generation.id).where(Generation.id == generation_id)
                 )
-                if exists is None:
-                    raise GenerationNotFoundError(
-                        f"Generation not found: {generation_id}"
-                    )
-                return {"claimed": False}
-            await db.commit()
-            return {
-                "claimed": True,
-                "id": generation.id,
-                "text": generation.text,
-                "user_id": generation.user_id,
-                "voice_id": generation.voice_id,
-                "voice_name": generation.voice_name,
-                "provider": generation.provider,
-            }
+            if exists is None:
+                raise GenerationNotFoundError(
+                    f"Generation not found: {generation_id}"
+                )
+            return {"claimed": False}
+        return {
+            "claimed": True,
+            "id": generation_claim.id,
+            "text": generation_claim.text,
+            "user_id": generation_claim.user_id,
+            "voice_id": generation_claim.voice_id,
+            "voice_name": generation_claim.voice_name,
+            "provider": generation_claim.provider,
+            "lease_token": generation_claim.lease_token,
+            "attempt_number": generation_claim.attempt_number,
+            "lease_expires_at": generation_claim.lease_expires_at.isoformat(),
+        }
 
     async def generate_and_store_audio(generation: dict[str, Any]) -> str:
         # Chatterbox loads its model in the provider constructor. Run that
@@ -110,7 +134,8 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
                 metadata=metadata,
             )
         storage_key = (
-            f"generations/{generation['user_id']}/{generation['id']}."
+            f"generations/{generation['user_id']}/{generation['id']}/"
+            f"attempt-{generation['attempt_number']}."
             f"{audio_result.format}"
         )
         await asyncio.to_thread(
@@ -122,47 +147,54 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
         )
         return storage_key
 
-    async def mark_generation_completed(storage_key: str) -> dict[str, str]:
-        async with session_factory() as db:
-            result = await db.execute(
-                select(Generation).where(Generation.id == generation_id)
+    async def mark_generation_completed(
+        storage_key: str,
+        lease_token: str,
+    ) -> dict[str, str]:
+        completed = await complete_generation(
+            generation_id,
+            lease_token,
+            storage_key,
+        )
+        if not completed:
+            raise LeaseLostError(
+                f"Worker no longer owns generation {generation_id}"
             )
-            generation = result.scalar_one_or_none()
-            if generation is None:
-                raise GenerationNotFoundError(
-                    f"Generation not found: {generation_id}"
-                )
-            generation.s3_object_key = storage_key
-            generation.generation_status = GenerationStatus.COMPLETED
-            await db.commit()
         return {"generation_id": generation_id, "status": "completed"}
 
+    async def generate_and_complete(generation: dict[str, Any]) -> dict[str, str]:
+        storage_key = await ctx.step.run(
+            f"generate-audio-{ctx.attempt}",
+            generate_and_store_audio,
+            generation,
+        )
+        return await ctx.step.run(
+            f"mark-generation-completed-{ctx.attempt}",
+            mark_generation_completed,
+            storage_key,
+            generation["lease_token"],
+        )
+
     try:
-        generation_data = await ctx.step.run("claim-generation", claim_generation)
+        generation_data = await ctx.step.run(
+            f"claim-generation-{ctx.attempt}",
+            claim_generation_for_worker,
+        )
         if not generation_data["claimed"]:
             logger.info(
                 "Skipping duplicate or terminal generation event %s",
                 generation_id,
             )
             return {"generation_id": generation_id, "status": "skipped"}
-        storage_key = await ctx.step.run(
-            "generate-audio", generate_and_store_audio, generation_data
-        )
-        return await ctx.step.run(
-            "mark-generation-completed", mark_generation_completed, storage_key
+        lease_token = generation_data["lease_token"]
+        return await run_with_heartbeat(
+            generation_id=generation_id,
+            worker_run_id=ctx.run_id,
+            lease_token=lease_token,
+            lease_expires_at=generation_data["lease_expires_at"],
+            operation=lambda: generate_and_complete(generation_data),
         )
     except Exception:
-        # Inngest numbers attempts from zero, so the configured retry count
-        # is also the final attempt number.
-        if ctx.attempt >= _GENERATION_RETRIES:
-            async with session_factory() as db:
-                result = await db.execute(
-                    select(Generation).where(Generation.id == generation_id)
-                )
-                generation = result.scalar_one_or_none()
-                if generation is not None:
-                    generation.generation_status = GenerationStatus.FAILED
-                    await db.commit()
         logger.exception("Audio generation failed for generation %s", generation_id)
         raise
 
