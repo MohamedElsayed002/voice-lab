@@ -2,6 +2,11 @@
 
 import hashlib
 import json
+from datetime import datetime, timezone
+from typing import Any
+
+import inngest
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,13 +24,13 @@ from app.schema.visibility import VisibilityStatus, GenerationStatus
 
 from app.repositories.idempotency import IdempotencyRepository
 from app.exceptions.handlers import ConflictException
+from app.services.audit_log_services import audit_service
+
+from app.models.outbox_event import OutboxEvent
+from app.inngest.client import inngest_client
 
 from collections.abc import Callable
 import logging
-
-import inngest
-
-from app.inngest.client import inngest_client
 
 
 logger = logging.getLogger(__name__)
@@ -70,7 +75,7 @@ class GenerationService:
         
         if existing is not None:
             return await self._existing_generation_result(
-                existing, request_path, request_hash
+                existing, request_path, request_hash, user_id
             )
 
         # Constructing a Chatterbox provider loads its model. Keep that work
@@ -143,48 +148,57 @@ class GenerationService:
             generation_status=GenerationStatus.QUEUED
         )
 
-        self.db.add(record)
-        await self.db.flush()
-        generation_id = record.id
 
         try:
-            idempotency_record = await self.idem_repo.create_lock(
-                key=idem_key,
-                user_id=user_id,
-                request_path=request_path,
-                request_hash=request_hash,
-                generation_id=str(generation_id),
+            self.db.add(record)
+            await self.db.flush()
+            generation_id = record.id
+
+            event_payload = {
+                "generation_id": str(generation_id),
+                "provider": provider_name,
+                "concurrency_group": (
+                    "chatterbox"
+                    if provider_name.startswith("chatterbox")
+                    else provider_name
+                ),
+                "language": request.language,
+                "metadata": request.metadata,
+            }
+            outbox_event = OutboxEvent(
+                event_name="generation/queued",
+                payload=event_payload,
+                status="pending",
             )
-            await self.db.commit()
+            self.db.add(outbox_event)
+            # Flush generation and outbox before claiming the key so integrity
+            # errors from those inserts are not mistaken for key collisions.
+            await self.db.flush()
         except IntegrityError:
             await self.db.rollback()
-            existing = await self.idem_repo.get_by_key(idem_key, user_id)
-            if existing is None:
-                raise
-            return await self._existing_generation_result(
-                existing, request_path, request_hash
+            await self._audit_generation_checkpoint(
+                event="GENERATION_TRANSACTION_FAILED",
+                status="failed",
+                user_id=user_id,
+                metadata={
+                    "provider": provider_name,
+                    "stage": "generation_and_outbox",
+                    "error_type": "IntegrityError",
+                },
             )
-
-        try:
-            await inngest_client.send(
-                inngest.Event(
-                    name="generation/queued",
-                    data={
-                        "generation_id": str(generation_id),
-                        "provider": provider_name,
-                        "concurrency_group": (
-                            "chatterbox"
-                            if provider_name.startswith("chatterbox")
-                            else provider_name
-                        ),
-                        "language": request.language,
-                        "metadata": request.metadata,
-                    },
-                )
+            raise
+        except Exception as error:
+            await self.db.rollback()
+            await self._audit_generation_checkpoint(
+                event="GENERATION_TRANSACTION_FAILED",
+                status="failed",
+                user_id=user_id,
+                metadata={
+                    "provider": provider_name,
+                    "stage": "generation_and_outbox",
+                    "error_type": type(error).__name__,
+                },
             )
-        except Exception:
-            record.generation_status = GenerationStatus.FAILED
-            await self.db.commit()
             raise
 
         response_body = {
@@ -194,31 +208,202 @@ class GenerationService:
             "audio_url": None,
         }
 
-        await self.idem_repo.complete(
-            idempotency_record,
-            response_body=json.dumps(response_body, separators=(",", ":")),
-            status_code=202,
+        try:
+            idempotency_record = await self.idem_repo.create_lock(
+                key=idem_key,
+                user_id=user_id,
+                request_path=request_path,
+                request_hash=request_hash,
+                generation_id=str(generation_id),
+            )
+            await self.idem_repo.complete(
+                idempotency_record,
+                response_body=json.dumps(response_body, separators=(",", ":")),
+                status_code=202,
+            )
+            await self.db.commit()
+        except IntegrityError:
+            await self.db.rollback()
+            existing = await self.idem_repo.get_by_key(idem_key, user_id)
+            if existing is None:
+                await self._audit_generation_checkpoint(
+                    event="GENERATION_TRANSACTION_FAILED",
+                    status="failed",
+                    user_id=user_id,
+                    metadata={
+                        "provider": provider_name,
+                        "stage": "idempotency_lock",
+                        "error_type": "IntegrityError",
+                    },
+                )
+                raise
+            return await self._existing_generation_result(
+                existing, request_path, request_hash, user_id
+            )
+        except Exception as error:
+            await self.db.rollback()
+            await self._audit_generation_checkpoint(
+                event="GENERATION_TRANSACTION_FAILED",
+                status="failed",
+                user_id=user_id,
+                metadata={
+                    "provider": provider_name,
+                    "stage": "idempotency_lock",
+                    "error_type": type(error).__name__,
+                },
+            )
+            raise
+
+        await self._audit_generation_checkpoint(
+            event="GENERATION_QUEUED",
+            status="202",
+            user_id=user_id,
+            metadata={
+                "generation_id": str(generation_id),
+                "provider": provider_name,
+            },
         )
-        
-        await self.db.commit()
+        await self._dispatch_outbox_event(outbox_event, user_id)
+
         return response_body, 202
+
+    async def _dispatch_pending_generation_event(
+        self,
+        generation_id: str | None,
+        user_id: str,
+    ) -> None:
+        if generation_id is None:
+            return
+
+        try:
+            result = await self.db.execute(
+                select(OutboxEvent)
+                .where(
+                    OutboxEvent.event_name == "generation/queued",
+                    OutboxEvent.status == "pending",
+                    OutboxEvent.payload["generation_id"].as_string() == generation_id,
+                )
+                .limit(1)
+            )
+            outbox_event = result.scalar_one_or_none()
+            await self.db.commit()
+        except Exception:
+            await self.db.rollback()
+            raise
+
+        if outbox_event is not None:
+            await self._dispatch_outbox_event(outbox_event, user_id)
+
+    async def _dispatch_outbox_event(
+        self,
+        outbox_event: OutboxEvent,
+        user_id: str,
+    ) -> None:
+        generation_id = str(outbox_event.payload["generation_id"])
+        metadata = {"generation_id": generation_id}
+
+        await self._audit_generation_checkpoint(
+            event="GENERATION_EVENT_DISPATCH_STARTED",
+            status="started",
+            user_id=user_id,
+            metadata=metadata,
+        )
+
+        try:
+            await inngest_client.send(
+                inngest.Event(
+                    name=outbox_event.event_name,
+                    data=outbox_event.payload,
+                )
+            )
+        except Exception as error:
+            logger.exception(
+                "Failed to dispatch generation event",
+                extra=metadata,
+            )
+            await self._audit_generation_checkpoint(
+                event="GENERATION_EVENT_DISPATCH_FAILED",
+                status="failed",
+                user_id=user_id,
+                metadata={
+                    **metadata,
+                    "error_type": type(error).__name__,
+                },
+            )
+            raise
+
+        outbox_event.status = "published"
+        outbox_event.published_at = datetime.now(timezone.utc)
+        try:
+            await self.db.commit()
+        except Exception as error:
+            await self.db.rollback()
+            await self._audit_generation_checkpoint(
+                event="GENERATION_OUTBOX_ACK_FAILED",
+                status="failed",
+                user_id=user_id,
+                metadata={
+                    **metadata,
+                    "error_type": type(error).__name__,
+                },
+            )
+            raise
+
+        await self._audit_generation_checkpoint(
+            event="GENERATION_EVENT_DISPATCHED",
+            status="published",
+            user_id=user_id,
+            metadata=metadata,
+        )
+
+    @staticmethod
+    async def _audit_generation_checkpoint(
+        event: str,
+        status: str,
+        user_id: str,
+        metadata: dict[str, Any],
+    ) -> None:
+        await audit_service.create_audit_log(
+            event=event,
+            status=status,
+            user_id=user_id,
+            metadata=metadata,
+        )
 
     async def _existing_generation_result(
         self,
         idempotency_record,
         request_path: str,
         request_hash: str,
+        user_id: str,
     ) -> tuple[dict, int]:
         if (
             idempotency_record.request_path != request_path
             or idempotency_record.request_hash != request_hash
         ):
+            await self._audit_generation_checkpoint(
+                event="GENERATION_IDEMPOTENCY_CONFLICT",
+                status="409",
+                user_id=user_id,
+                metadata={"generation_id": idempotency_record.generation_id},
+            )
             raise ConflictException(
                 "This Idempotency-Key was already used with a different request."
             )
 
+        await self._dispatch_pending_generation_event(
+            idempotency_record.generation_id,
+            user_id,
+        )
+
         stored_response = idempotency_record.response_body
         if stored_response is not None:
+            await self._audit_generation_checkpoint(
+                event="GENERATION_IDEMPOTENCY_REPLAYED",
+                status="replayed",
+                user_id=user_id,
+                metadata={"generation_id": idempotency_record.generation_id},
+            )
             return (
                 json.loads(stored_response),
                 idempotency_record.response_status_code or 202,
@@ -229,6 +414,12 @@ class GenerationService:
                 Generation, idempotency_record.generation_id
             )
             if generation is not None:
+                await self._audit_generation_checkpoint(
+                    event="GENERATION_IDEMPOTENCY_REPLAYED",
+                    status="replayed",
+                    user_id=user_id,
+                    metadata={"generation_id": generation.id},
+                )
                 return (
                     {
                         "generation_id": generation.id,

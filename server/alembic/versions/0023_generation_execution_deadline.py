@@ -6,7 +6,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "0023_generation_execution_deadline"
+revision: str = "0023_execution_deadline"
 down_revision: Union[str, None] = "0022_generation_heartbeat_lease"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

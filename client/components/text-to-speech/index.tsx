@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { FormEvent } from "react"
 import { useTranslations } from "next-intl"
 import { useForm, useWatch } from "react-hook-form"
@@ -44,7 +44,10 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
 
 
   const currentGenerationStatus = generationStatusQuery.data?.generation_status
-  const isGenerationActive = currentGenerationStatus ? currentGenerationStatus === "queued" || currentGenerationStatus === "processing" : generationQueued
+  const isGenerationActive =
+    currentGenerationStatus === "queued" ||
+    currentGenerationStatus === "processing" ||
+    (!currentGenerationStatus && generationQueued)
   const currentAudioUrl = generationStatusQuery.data?.audio_url || audioUrl
 
   const form = useForm<TextToSpeechFormValues>({
@@ -114,13 +117,21 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
 
     const fingerprint = JSON.stringify(payload)
 
-    const idempotencyKey = idempotencyRef.current?.fingerprint === fingerprint ? idempotencyRef.current.key : crypto.randomUUID()
-    idempotencyRef.current = { fingerprint, key: idempotencyKey }
+    const previousAttempt = idempotencyRef.current
+    const idempotencyKey =
+      previousAttempt?.fingerprint === fingerprint
+        ? previousAttempt.key
+        : crypto.randomUUID()
+
+    idempotencyRef.current = {
+      fingerprint,
+      key: idempotencyKey,
+    }
     
     generateTextMutate({ ...payload, idempotencyKey }, {
       onSuccess: (data) => {
-        if(!data) return
-        idempotencyRef.current = null
+        if (!data) return
+
         toast.success(data.message)
         setGenerationId(data.generation_id)
         setGenerationQueued(data.generation_status === "queued" || data.generation_status === "processing")
@@ -132,6 +143,16 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     void form.handleSubmit(handleGenerate)(event)
   }
+
+  useEffect(() => {
+    const isTerminal =
+      currentGenerationStatus === "completed" ||
+      currentGenerationStatus === "failed"
+
+    if (!isTerminal) return
+
+    idempotencyRef.current = null
+  }, [currentGenerationStatus])
 
   return (
     <form
@@ -241,7 +262,7 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
             <Button
               type="submit"
               size="lg"
-              disabled={!text.trim() || textTooLong || !selectedVoice || generateTextLoading}
+              disabled={!text.trim() || textTooLong || !selectedVoice || generateTextLoading || isGenerationActive}
               className="w-full gap-2 sm:w-auto"
             >
               <AudioLines aria-hidden="true" />

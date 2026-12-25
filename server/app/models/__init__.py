@@ -7,6 +7,7 @@ from app.models.user import User
 from app.models.voice import Voice
 from app.models.oauth_exchange_code import OAuthExchangeCode
 from app.models.idempotency import IdempotencyKey
+from app.models.outbox_event import OutboxEvent
 
 __all__ = [
     "AuditLog",
@@ -18,4 +19,5 @@ __all__ = [
     "User",
     "Voice",
     "OAuthExchangeCode",
+    "OutboxEvent"
 ]
