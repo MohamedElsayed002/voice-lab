@@ -328,6 +328,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/generation/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search Generation */
+        get: operations["search_generation_generation_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/generation/{generation_id}": {
         parameters: {
             query?: never;
@@ -560,6 +577,20 @@ export interface components {
             message: string;
             /** Audio Url */
             audio_url?: string | null;
+        };
+        /** GenerationSearchItem */
+        GenerationSearchItem: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Provider */
+            provider: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1291,6 +1322,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GenerationHistoryItem"][];
+                };
+            };
+        };
+    };
+    search_generation_generation_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenerationSearchItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

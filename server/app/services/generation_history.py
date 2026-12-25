@@ -1,17 +1,94 @@
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, func, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.storage import create_s3_client
-from app.models.generations import Generation
+from app.models.generations import Generation, VisibilityStatus
 from app.exceptions.handlers import NotFoundException
 
 class GenerationHistoryService:
     def __init__(self, db: AsyncSession, s3_client: Any | None = None) -> None:
         self.db = db
         self.s3_client = s3_client or create_s3_client()
+
+
+    # Using Fuzzy search / Full text search and GIN index
+    async def search_for_public_generation(
+        self,
+        search_term: str,
+        limit: int = 10,
+    ) -> list[dict[str, Any]]:
+
+        search_term = search_term.strip()
+
+        if not search_term:
+            return []
+
+        search_document = func.to_tsvector(
+            "simple",
+            func.coalesce(Generation.text, "") + " "
+        )
+
+        ts_query = func.websearch_to_tsquery(
+            "simple",
+            search_term
+        )
+
+        # Full text matching
+        full_text_matching = search_document.op("@@")(
+            ts_query
+        )
+
+        # Trigram fuzzy matching
+        fuzzy_match = Generation.text.op("%>")(
+            search_term
+        )
+
+        # Combine the two search techniques
+        search_condition = or_(
+            full_text_matching,
+            fuzzy_match
+        )
+
+        # Calculate relevance
+        full_text_rank = func.ts_rank_cd(
+            search_document,
+            ts_query
+        )
+
+        fuzzy_rank = func.similarity(
+            Generation.text,
+            search_term
+        )
+
+        relevance_score = (
+            full_text_rank + fuzzy_rank
+        )
+
+        statement  = (
+            select(
+                Generation.id,
+                Generation.text,
+                Generation.created_at,
+                Generation.provider,
+                Generation.text
+            )
+            .where(
+                Generation.status == VisibilityStatus.PUBLIC,
+                # Generation.self.generation_status == GenerationStatus
+                # Generation.s3_object_key.is_not(None),
+                search_condition
+            )
+            .order_by(
+                relevance_score.desc()
+            )
+            .limit(limit)
+        )
+
+        result = await self.db.execute(statement)
+        return [dict(record) for record in result.mappings().all()]
 
     async def generation_status(
             self,

@@ -33,6 +33,14 @@ class GenerationHistoryItem(BaseModel):
     generation_status: GenerationStatus
 
 
+class GenerationSearchItem(BaseModel):
+    id: str
+    text: str
+    created_at: datetime
+    provider: str
+    text: str
+
+
 class GenerationHistoryResponse(BaseModel):
     items: list[GenerationHistoryItem]
 

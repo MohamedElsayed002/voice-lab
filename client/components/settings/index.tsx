@@ -7,6 +7,7 @@ import { UserData } from "./user-data"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Credentials } from "./credentials"
 import { useEffect, useState } from "react"
+import { Input } from "../ui/input"
 
 
 type SettingsActiveTab = {
@@ -56,6 +57,8 @@ export const Settings = ({ initialTab }: SettingsActiveTab) => {
                     <Credentials />
                 </TabsContent>
             </Tabs>
+            {/* <input type="text" inputMode="numeric" pattern="\d*" /> */}
+            {/* <Input type="text" inputMode="numeric" pattern=""/> */}
         </div>
     )
 }

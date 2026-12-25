@@ -115,7 +115,7 @@ async def cleanup_orphaned_generation_audio_objects() -> int:
 
 @inngest_client.create_function(
     fn_id="generation-orphan-audio-cleanup",
-    trigger=inngest.TriggerCron(cron="0 * * * *"),
+    trigger=inngest.TriggerCron(cron="0 6 * * *"),
     retries=3,
 )
 async def cleanup_orphaned_generation_audio(
