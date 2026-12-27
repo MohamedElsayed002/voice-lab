@@ -31,6 +31,7 @@ class GenerationHistoryItem(BaseModel):
     provider: str
     created_at: datetime
     generation_status: GenerationStatus
+    last_activity: datetime
 
 
 class GenerationSearchItem(BaseModel):

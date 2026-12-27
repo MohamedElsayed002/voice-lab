@@ -548,6 +548,11 @@ export interface components {
              */
             created_at: string;
             generation_status: components["schemas"]["app__schema__visibility__GenerationStatus"];
+            /**
+             * Last Activity
+             * Format: date-time
+             */
+            last_activity: string;
         };
         /** GenerationRequest */
         GenerationRequest: {

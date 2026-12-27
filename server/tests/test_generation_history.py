@@ -67,3 +67,33 @@ async def test_public_generation_search_returns_serializable_items() -> None:
             "provider": "chatterbox",
         }
     ]
+
+
+def test_generation_history_last_activity_uses_latest_timestamp() -> None:
+    created_at = datetime(2026, 11, 25, tzinfo=timezone.utc)
+    updated_at = datetime(2026, 11, 26, tzinfo=timezone.utc)
+    execution_started_at = datetime(2026, 11, 27, tzinfo=timezone.utc)
+    heartbeat_at = datetime(2026, 11, 28, tzinfo=timezone.utc)
+    record = SimpleNamespace(
+        id="generation-1",
+        voice_id=None,
+        voice_name="Test voice",
+        text="Hello",
+        s3_object_key=None,
+        temperature=0.7,
+        top_p=0.9,
+        top_k=50,
+        repetition_penalty=1.0,
+        status=VisibilityStatus.PRIVATE,
+        provider="chatterbox",
+        created_at=created_at,
+        updated_at=updated_at,
+        execution_started_at=execution_started_at,
+        heartbeat_at=heartbeat_at,
+        generation_status=SimpleNamespace(value="processing"),
+    )
+    service = GenerationHistoryService(FakeDatabase(), s3_client=object())  # type: ignore[arg-type]
+
+    result = service._serialize(record)
+
+    assert result["last_activity"] == heartbeat_at

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     DateTime,
@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     String,
     Text,
 )
@@ -98,6 +99,10 @@ class Generation(Base):
     provider: Mapped[str] = mapped_column(
         String(50),
         nullable=False
+    )
+    dispatch_payload: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON,
+        nullable=True,
     )
 
     user: Mapped["User"] = relationship(back_populates="generations")

@@ -23,6 +23,9 @@ from app.services.background_inngest_logic.heartbeat import (
     LeaseLostError,
     run_with_heartbeat,
 )
+from app.services.background_inngest_logic.dispatcher_queued_generaiton import (
+    reconcile_queued_generations,
+)
 from app.services.background_inngest_logic.orphaned_generation_audio import (
     cleanup_orphaned_generation_audio,
     delete_generation_audio_object,
@@ -223,4 +226,5 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
 functions = [
     generate_generation_audio,
     cleanup_orphaned_generation_audio,
+    reconcile_queued_generations,
 ]

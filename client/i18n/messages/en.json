@@ -306,6 +306,7 @@
     "topPSample": "0.9 = sample from the most likely 90% of probability mass.",
     "historyTitle": "Generation history",
     "createdAt": "Created {date}",
+    "lastActivity": "Last activity {date}",
     "loadingHistory": "Loading history…",
     "historyError": "Could not load generation history.",
     "emptyHistory": "Your generated audio will appear here.",

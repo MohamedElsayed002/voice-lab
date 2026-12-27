@@ -305,6 +305,7 @@
     "topPSample": "0,9 = aus den wahrscheinlichsten 90 % der Wahrscheinlichkeitsmasse auswählen.",
     "historyTitle": "Generierungsverlauf",
     "createdAt": "Erstellt am {date}",
+    "lastActivity": "Letzte Aktivität {date}",
     "loadingHistory": "Verlauf wird geladen…",
     "historyError": "Der Generierungsverlauf konnte nicht geladen werden.",
     "emptyHistory": "Deine erstellten Audiodateien erscheinen hier.",

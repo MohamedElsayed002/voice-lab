@@ -7,7 +7,14 @@ export const History = () => {
   const t = useTranslations("TextToSpeech")
   const locale = useLocale()
   const { data, isLoading, error } = useGetUserHistory()
-
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  })
+  const formatDate = (value: string) => {
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? value : dateFormatter.format(date)
+  }
 
   return (
     <div className="space-y-3">
@@ -41,14 +48,13 @@ export const History = () => {
                   className="block text-xs text-muted-foreground"
                   dateTime={item.created_at}
                 >
-                  {t("createdAt", {
-                    date: Number.isNaN(Date.parse(item.created_at))
-                      ? item.created_at
-                      : new Intl.DateTimeFormat(locale, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                        }).format(new Date(item.created_at)),
-                  })}
+                  {t("createdAt", { date: formatDate(item.created_at) })}
+                </time>
+                <time
+                  className="block text-xs text-muted-foreground"
+                  dateTime={item.last_activity}
+                >
+                  {t("lastActivity", { date: formatDate(item.last_activity) })}
                 </time>
                 <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
                   {item.text}

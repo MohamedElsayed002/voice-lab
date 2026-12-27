@@ -143,5 +143,6 @@ export async function getUserGenerationHistory() {
     throw new Error(`Could not load generation history (${response.status}).`)
   }
 
+
   return data ?? []
 }

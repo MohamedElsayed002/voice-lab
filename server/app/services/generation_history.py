@@ -117,6 +117,17 @@ class GenerationHistoryService:
         return [self._serialize(record) for record in result.scalars().all()]
 
     def _serialize(self, record: Generation) -> dict[str, Any]:
+        last_activity = max(
+            timestamp
+            for timestamp in (
+                record.created_at,
+                record.updated_at,
+                record.heartbeat_at,
+                record.execution_started_at,
+            )
+            if timestamp is not None
+        )
+
         return {
             "id": record.id,
             "voice_id": record.voice_id,
@@ -131,6 +142,7 @@ class GenerationHistoryService:
             "provider": record.provider,
             "created_at": record.created_at,
             "generation_status": record.generation_status.value,
+            "last_activity": last_activity,
         }
 
     def _audio_url(self, record: Generation) -> str | None:

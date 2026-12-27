@@ -305,6 +305,7 @@
     "topPSample": "0.9 = الاختيار من أكثر 90٪ احتمالًا.",
     "historyTitle": "سجل التوليد",
     "createdAt": "تاريخ الإنشاء: {date}",
+    "lastActivity": "آخر نشاط: {date}",
     "loadingHistory": "جارٍ تحميل السجل…",
     "historyError": "تعذّر تحميل سجل التوليد.",
     "emptyHistory": "سيظهر الصوت الذي أنشأته هنا.",

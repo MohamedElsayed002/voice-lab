@@ -160,7 +160,7 @@ def install_service_fakes(
 
 
 @pytest.mark.asyncio
-async def test_generation_and_outbox_are_committed_before_event_dispatch(
+async def test_generation_and_outbox_are_committed_before_dispatch_wakeup(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     audit, inngest_client = install_service_fakes(monkeypatch)
@@ -193,23 +193,21 @@ async def test_generation_and_outbox_are_committed_before_event_dispatch(
     assert response["generation_id"] == generation.id
     assert outbox_event.event_name == "generation/queued"
     assert outbox_event.payload["generation_id"] == generation.id
+    assert generation.dispatch_payload == outbox_event.payload
     assert outbox_event.payload["concurrency_group"] == "chatterbox"
-    assert outbox_event.status == "published"
-    assert outbox_event.published_at is not None
+    assert outbox_event.status == "pending"
+    assert outbox_event.published_at is None
     assert idempotency_record.response_status_code == 202
     assert db.commit_snapshots[0] == {
         "generation_ids": ["generation-1"],
         "outbox_statuses": [("pending", None)],
         "idempotency_status_codes": [202],
     }
-    assert db.commit_snapshots[1]["outbox_statuses"][0][0] == "published"
     assert len(inngest_client.events) == 1
-    assert {entry["event"] for entry in audit.events} >= {
-        "GENERATION_QUEUED",
-        "GENERATION_EVENT_DISPATCH_STARTED",
-        "GENERATION_EVENT_DISPATCHED",
-    }
-    assert db.commits == 2
+    assert inngest_client.events[0].name == "outbox/available"
+    assert inngest_client.events[0].data == {"generation_id": generation.id}
+    assert {entry["event"] for entry in audit.events} == {"GENERATION_QUEUED"}
+    assert db.commits == 1
     assert db.rollbacks == 0
 
 
@@ -269,7 +267,7 @@ async def test_dispatch_failure_keeps_outbox_pending_for_future_dispatcher(
     assert db.commits == 1
     assert db.rollbacks == 0
     assert any(
-        entry["event"] == "GENERATION_EVENT_DISPATCH_FAILED"
+        entry["event"] == "GENERATION_OUTBOX_WAKEUP_FAILED"
         for entry in audit.events
     )
 
@@ -310,5 +308,6 @@ async def test_retry_dispatches_pending_event_with_same_idempotency_key(
     assert status_code == 202
     assert response["generation_id"] == "generation-1"
     assert len(inngest_client.events) == 2
-    assert outbox_event.status == "published"
-    assert db.commits == 3
+    assert all(event.name == "outbox/available" for event in inngest_client.events)
+    assert outbox_event.status == "pending"
+    assert db.commits == 2

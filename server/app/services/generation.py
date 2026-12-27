@@ -2,7 +2,6 @@
 
 import hashlib
 import json
-from datetime import datetime, timezone
 from typing import Any
 
 import inngest
@@ -35,6 +34,21 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+"""
+create generation workflow.
+
+First thing first 
+
+Validate the input and check provider capabilities 
+    openai supports only predefined voices 
+    elevenlabs supports only predefined voices
+    chatterbox supports voice cloning "I removed init chatterbox from __init__ func i want to load it only when the user use chatterbox
+    and load it after user gets the response that his generation is queued. that it best time to load it. to save the user time
+
+
+    Idempotency check if the user clicks on generation audio multiple of times. 
+        fingerprint the payload 
+"""
 class GenerationService:
     def __init__(
             self,
@@ -72,7 +86,7 @@ class GenerationService:
         await self.idem_repo.delete_expired(key=idem_key, user_id=user_id)
 
         existing = await self.idem_repo.get_by_key(idem_key, user_id)
-        
+
         if existing is not None:
             return await self._existing_generation_result(
                 existing, request_path, request_hash, user_id
@@ -133,6 +147,8 @@ class GenerationService:
         if self.voice_db is not None:
             await self.voice_db.commit()
 
+
+        # Transaction BEGIN (Save Generation, Outbox Event Save) COMMIT
         record = Generation(
             user_id=user_id,
             voice_id=generation_voice_id,
@@ -165,15 +181,16 @@ class GenerationService:
                 "language": request.language,
                 "metadata": request.metadata,
             }
+            record.dispatch_payload = event_payload
             outbox_event = OutboxEvent(
                 event_name="generation/queued",
                 payload=event_payload,
                 status="pending",
             )
             self.db.add(outbox_event)
-            # Flush generation and outbox before claiming the key so integrity
-            # errors from those inserts are not mistaken for key collisions.
+
             await self.db.flush()
+
         except IntegrityError:
             await self.db.rollback()
             await self._audit_generation_checkpoint(
@@ -221,6 +238,8 @@ class GenerationService:
                 response_body=json.dumps(response_body, separators=(",", ":")),
                 status_code=202,
             )
+
+            # End of the transaction Generation, Outbox Event, and Idem key
             await self.db.commit()
         except IntegrityError:
             await self.db.rollback()
@@ -263,7 +282,8 @@ class GenerationService:
                 "provider": provider_name,
             },
         )
-        await self._dispatch_outbox_event(outbox_event, user_id)
+
+        await self._notify_outbox_dispatcher(str(generation_id), user_id)
 
         return response_body, 202
 
@@ -292,37 +312,29 @@ class GenerationService:
             raise
 
         if outbox_event is not None:
-            await self._dispatch_outbox_event(outbox_event, user_id)
+            await self._notify_outbox_dispatcher(generation_id, user_id)
 
-    async def _dispatch_outbox_event(
+    async def _notify_outbox_dispatcher(
         self,
-        outbox_event: OutboxEvent,
+        generation_id: str,
         user_id: str,
     ) -> None:
-        generation_id = str(outbox_event.payload["generation_id"])
         metadata = {"generation_id": generation_id}
-
-        await self._audit_generation_checkpoint(
-            event="GENERATION_EVENT_DISPATCH_STARTED",
-            status="started",
-            user_id=user_id,
-            metadata=metadata,
-        )
 
         try:
             await inngest_client.send(
                 inngest.Event(
-                    name=outbox_event.event_name,
-                    data=outbox_event.payload,
+                    name="outbox/available",
+                    data=metadata,
                 )
             )
         except Exception as error:
             logger.exception(
-                "Failed to dispatch generation event",
+                "Failed to notify the outbox dispatcher",
                 extra=metadata,
             )
             await self._audit_generation_checkpoint(
-                event="GENERATION_EVENT_DISPATCH_FAILED",
+                event="GENERATION_OUTBOX_WAKEUP_FAILED",
                 status="failed",
                 user_id=user_id,
                 metadata={
@@ -331,30 +343,6 @@ class GenerationService:
                 },
             )
             raise
-
-        outbox_event.status = "published"
-        outbox_event.published_at = datetime.now(timezone.utc)
-        try:
-            await self.db.commit()
-        except Exception as error:
-            await self.db.rollback()
-            await self._audit_generation_checkpoint(
-                event="GENERATION_OUTBOX_ACK_FAILED",
-                status="failed",
-                user_id=user_id,
-                metadata={
-                    **metadata,
-                    "error_type": type(error).__name__,
-                },
-            )
-            raise
-
-        await self._audit_generation_checkpoint(
-            event="GENERATION_EVENT_DISPATCHED",
-            status="published",
-            user_id=user_id,
-            metadata=metadata,
-        )
 
     @staticmethod
     async def _audit_generation_checkpoint(
