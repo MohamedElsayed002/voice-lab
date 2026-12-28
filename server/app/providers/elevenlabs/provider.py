@@ -1,7 +1,14 @@
+import asyncio
+
 from elevenlabs import AsyncElevenLabs
 
 from app.core.exceptions import TTSProviderError
-from app.providers.base import AudioResult, TTSCapabilities, TTSProvider
+from app.providers.base import (
+    TTS_PROVIDER_TIMEOUT_SECONDS,
+    AudioResult,
+    TTSCapabilities,
+    TTSProvider,
+)
 
 
 class ElevenLabsTTSProvider(TTSProvider):
@@ -36,17 +43,23 @@ class ElevenLabsTTSProvider(TTSProvider):
         if not voice_reference:
             raise TTSProviderError("An ElevenLabs voice ID is required.")
         try:
-            chunks = self.client.text_to_speech.convert(
-                voice_id=voice_reference,
-                text=text,
-                model_id=self.model,
-                output_format=self.output_format,
-                language_code=language if language and language != "en" else None,
-            )
-            audio_chunks: list[bytes] = []
-            async for chunk in chunks:
-                audio_chunks.append(chunk)
-            audio = b"".join(audio_chunks)
+            async with asyncio.timeout(TTS_PROVIDER_TIMEOUT_SECONDS):
+                chunks = self.client.text_to_speech.convert(
+                    voice_id=voice_reference,
+                    text=text,
+                    model_id=self.model,
+                    output_format=self.output_format,
+                    language_code=language if language and language != "en" else None,
+                )
+                audio_chunks: list[bytes] = []
+                async for chunk in chunks:
+                    audio_chunks.append(chunk)
+                audio = b"".join(audio_chunks)
+        except TimeoutError as exc:
+            raise TTSProviderError(
+                "ElevenLabs speech generation timed out after "
+                f"{TTS_PROVIDER_TIMEOUT_SECONDS:g} seconds."
+            ) from exc
         except Exception as exc:
             error_body = getattr(exc, "body", None)
             details = error_body.get("detail") if isinstance(error_body, dict) else None

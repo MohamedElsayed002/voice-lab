@@ -1,3 +1,5 @@
+import asyncio
+
 from openai import APIError, AsyncOpenAI, RateLimitError
 
 from app.core.exceptions import (
@@ -5,7 +7,12 @@ from app.core.exceptions import (
     TTSProviderQuotaExceededError,
     TTSProviderRateLimitError,
 )
-from app.providers.base import AudioResult, TTSCapabilities, TTSProvider
+from app.providers.base import (
+    TTS_PROVIDER_TIMEOUT_SECONDS,
+    AudioResult,
+    TTSCapabilities,
+    TTSProvider,
+)
 
 from typing import Literal
 
@@ -60,17 +67,23 @@ class OpenAITTSProvider(TTSProvider):
         # alloy, ash, ballad, cedar, coral, echo, marin, sage, shimmer, verse
 
         try:
-            response = await self.client.audio.speech.create(
-                model=self.model,
-                voice=voice,
-                input=text,
-                response_format="wav",
-                instructions=(
-                    f"Speak in the language identified by this code: {language}."
-                    if language
-                    else None
-                ),
-            )
+            async with asyncio.timeout(TTS_PROVIDER_TIMEOUT_SECONDS):
+                response = await self.client.audio.speech.create(
+                    model=self.model,
+                    voice=voice,
+                    input=text,
+                    response_format="wav",
+                    instructions=(
+                        f"Speak in the language identified by this code: {language}."
+                        if language
+                        else None
+                    ),
+                )
+        except TimeoutError as exc:
+            raise TTSProviderError(
+                "OpenAI speech generation timed out after "
+                f"{TTS_PROVIDER_TIMEOUT_SECONDS:g} seconds."
+            ) from exc
         except RateLimitError as exc:
             error_code = self._extract_error_code(exc)
             if error_code in {

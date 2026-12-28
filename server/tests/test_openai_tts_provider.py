@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import httpx
@@ -12,6 +13,7 @@ from app.core.exceptions import (
     TTSProviderRateLimitError,
 )
 from app.exceptions.handlers import register_exception_handlers
+from app.providers.openai import provider as openai_provider
 from app.providers.openai.provider import OpenAITTSProvider
 
 
@@ -70,6 +72,29 @@ async def test_openai_provider_returns_wav_bytes_and_uses_configured_voice() -> 
         "response_format": "wav",
         "voice": "coral",
     }
+
+
+@pytest.mark.asyncio
+async def test_openai_provider_times_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def wait_forever(request: httpx.Request) -> httpx.Response:
+        await asyncio.Event().wait()
+        raise AssertionError("unreachable")
+
+    monkeypatch.setattr(openai_provider, "TTS_PROVIDER_TIMEOUT_SECONDS", 0.01)
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(wait_forever))
+    provider = OpenAITTSProvider(
+        client=AsyncOpenAI(api_key="test-key", http_client=http_client),
+        model="test-model",
+        voice="coral",
+    )
+
+    try:
+        with pytest.raises(TTSProviderError, match="timed out"):
+            await provider.generate("Hello there.")
+    finally:
+        await provider.aclose()
 
 
 @pytest.mark.asyncio

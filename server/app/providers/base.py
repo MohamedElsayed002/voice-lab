@@ -3,6 +3,9 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass 
 from typing import Any
 
+TTS_PROVIDER_TIMEOUT_SECONDS = 120
+
+
 @dataclass(frozen=True)
 class AudioResult:
     """

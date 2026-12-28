@@ -42,7 +42,24 @@ from app.services.voices_services import VoiceService
 logger = logging.getLogger(__name__)
 _GENERATION_RETRIES = 3
 MAX_GENERATION_EXECUTION_SECONDS = 30 * 60
+_REMOTE_PROVIDER_CONCURRENCY = 5
+_CHATTERBOX_CONCURRENCY = 1
 
+_PROVIDER_SEMAPHORES = {
+    "openai": asyncio.Semaphore(_REMOTE_PROVIDER_CONCURRENCY),
+    "elevenlabs": asyncio.Semaphore(_REMOTE_PROVIDER_CONCURRENCY),
+    "chatterbox": asyncio.Semaphore(_CHATTERBOX_CONCURRENCY),
+}
+_DEFAULT_PROVIDER_SEMAPHORE = asyncio.Semaphore(_REMOTE_PROVIDER_CONCURRENCY)
+
+
+def _generation_semaphore(provider_name: str) -> asyncio.Semaphore:
+    if provider_name.startswith("chatterbox"):
+        return _PROVIDER_SEMAPHORES["chatterbox"]
+    return _PROVIDER_SEMAPHORES.get(
+        provider_name,
+        _DEFAULT_PROVIDER_SEMAPHORE,
+    )
 
 async def handle_generation_failure(ctx: inngest.Context) -> None:
     failure_data = ctx.event.data
@@ -78,7 +95,10 @@ async def handle_generation_failure(ctx: inngest.Context) -> None:
     fn_id="generation-audio-generation",
     trigger=inngest.TriggerEvent(event="generation/queued"),
     concurrency=[
-        inngest.Concurrency(limit=1, key="event.data.concurrency_group")
+        inngest.Concurrency(
+            limit=_REMOTE_PROVIDER_CONCURRENCY,
+            key="event.data.concurrency_group",
+        )
     ],
     retries=_GENERATION_RETRIES,
     on_failure=handle_generation_failure,
@@ -185,11 +205,12 @@ async def generate_generation_audio(ctx: inngest.Context) -> dict[str, Any]:
         return {"generation_id": generation_id, "status": "completed"}
 
     async def generate_and_complete(generation: dict[str, Any]) -> dict[str, str]:
-        storage_key = await ctx.step.run(
-            f"generate-audio-{ctx.attempt}",
-            generate_and_store_audio,
-            generation,
-        )
+        async with _generation_semaphore(generation["provider"]):
+            storage_key = await ctx.step.run(
+                f"generate-audio-{ctx.attempt}",
+                generate_and_store_audio,
+                generation,
+            )
         return await ctx.step.run(
             f"mark-generation-completed-{ctx.attempt}",
             mark_generation_completed,
