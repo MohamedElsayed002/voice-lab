@@ -165,11 +165,11 @@ export const Settings = ({
                 {isPresetProvider && (selectedOpenAIVoice || selectedElevenLabsVoice) ? (
                   <VoiceOrb seed={voiceId} size={28} />
                 ) : selectedVoice && (
-                  selectedVoice.avatar_url ? (
+                  selectedVoice.avatarUrl ? (
                     <VoiceAvatar
                       seed={selectedVoice.id}
                       name={selectedVoice.name}
-                      avatar={selectedVoice.avatar_url}
+                      avatar={selectedVoice.avatarUrl}
                       className="size-7 shrink-0"
                     />
                   ) : (
@@ -218,7 +218,7 @@ export const Settings = ({
                         >
                           <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                             <span className="flex w-full min-w-0 items-center gap-2.5">
-                              {voice.avatar_url ? <VoiceAvatar name={voice.name} seed={voice.name} avatar={voice.avatar_url} className="size-8 rounded-full" /> : <VoiceOrb seed={voice.name} size={24} />}
+                              {voice.avatarUrl ? <VoiceAvatar name={voice.name} seed={voice.name} avatar={voice.avatarUrl} className="size-8 rounded-full" /> : <VoiceOrb seed={voice.name} size={24} />}
                               <span className="truncate font-medium">{voice.name}</span>
                             </span>
                             <span className="pl-9 text-xs text-muted-foreground">

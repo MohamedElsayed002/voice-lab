@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+import { apiBaseUrl } from "@/lib/api/base-url"
 
 type TokenResponse = {
   access_token: string
@@ -28,7 +27,7 @@ export async function POST(request: Request) {
   }
 
   const exchangeResponse = await fetch(
-    `${apiUrl.replace(/\/$/, "")}/auth/oauth/exchange`,
+    `${apiBaseUrl.replace(/\/$/, "")}/auth/oauth/exchange`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

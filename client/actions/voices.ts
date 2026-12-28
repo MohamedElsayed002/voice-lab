@@ -3,7 +3,9 @@
 import { getApiAccessToken } from "@/lib/auth/session"
 import { api } from "@/lib/api/client"
 import type { components } from "@/lib/api/schema"
+import { mapAllVoice } from "@/mappers/all-voices"
 import { VoiceMetadata } from "@/types/voices"
+import { mapAllHistory } from "@/mappers/history"
 
 export async function createVoice(formData: FormData) {
   const token = await getApiAccessToken()
@@ -50,7 +52,9 @@ export async function getVoices() {
 
   if (error || !response.ok) {
     throw new Error("Could not load voices from the API.")
-  } return data ?? []
+  }
+
+  return data?.map(mapAllVoice) ?? []
 }
 
 export async function getUserCustomVoices() {
@@ -144,5 +148,5 @@ export async function getUserGenerationHistory() {
   }
 
 
-  return data ?? []
+  return data.map(mapAllHistory) ?? []
 }

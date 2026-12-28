@@ -15,7 +15,7 @@ function formatTime(seconds: number) {
 }
 
 type VoiceAudioPlayerProps = {
-  voice: Voice
+  voice: Pick<Voice, "id" | "name">
   audioUrl?: string
 }
 
@@ -32,7 +32,6 @@ export default function VoiceAudioPlayer({
   const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(0.8)
   const [reloadVersion, setReloadVersion] = useState(0)
-
   useEffect(() => {
     if (!containerRef.current) return
 

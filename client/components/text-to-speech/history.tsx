@@ -37,8 +37,8 @@ export const History = () => {
             >
               <div className="space-y-2">
                 <div className="flex min-w-0 items-start justify-between gap-3">
-                  <p className="min-w-0 truncate text-sm font-semibold" title={item.voice_name}>
-                    {item.voice_name}
+                  <p className="min-w-0 truncate text-sm font-semibold" title={item.voiceName}>
+                    {item.voiceName}
                   </p>
                   <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     {item.provider}
@@ -46,31 +46,31 @@ export const History = () => {
                 </div>
                 <time
                   className="block text-xs text-muted-foreground"
-                  dateTime={item.created_at}
+                  dateTime={item.createdAt}
                 >
-                  {t("createdAt", { date: formatDate(item.created_at) })}
+                  {t("createdAt", { date: formatDate(item.createdAt) })}
                 </time>
                 <time
                   className="block text-xs text-muted-foreground"
-                  dateTime={item.last_activity}
+                  dateTime={item.lastActivity}
                 >
-                  {t("lastActivity", { date: formatDate(item.last_activity) })}
+                  {t("lastActivity", { date: formatDate(item.lastActivity) })}
                 </time>
                 <p className="line-clamp-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">
                   {item.text}
                 </p>
               </div>
-              {item.audio_url && (
+              {item.audioUrl && (
                 <audio
                   className="h-9 w-full"
                   controls
                   preload="none"
-                  src={item.audio_url}
+                  src={item.audioUrl}
                 />
               )}
-              {item.generation_status !== "completed" && (
+              {item.generationStatus !== "completed" && (
                 <p className="text-xs capitalize text-muted-foreground">
-                  {item.generation_status}
+                  {item.generationStatus}
                 </p>
               )}
             </li>

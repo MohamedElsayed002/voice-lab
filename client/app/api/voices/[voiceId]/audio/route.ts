@@ -1,6 +1,5 @@
 import { getApiAccessToken } from "@/lib/auth/session"
-
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+import { apiBaseUrl } from "@/lib/api/base-url"
 
 export async function GET(
   _request: Request,

@@ -1,9 +1,7 @@
 import { Activity, AudioLines } from "lucide-react"
-import type { components } from "@/lib/api/schema"
 import { AudioPreview } from "./audio-preview"
 import { VoiceAvatar } from "./voice-avatar"
-
-type Voice = components["schemas"]["VoiceResponse"]
+import type { AllVoice } from "@/mappers/all-voices"
 
 export function FeaturedVoice({
   voice,
@@ -11,14 +9,11 @@ export function FeaturedVoice({
   active,
   onToggle,
 }: {
-  voice: Voice
+  voice: AllVoice
   selected: boolean
   active: boolean
   onToggle: () => void
 }) {
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
-  const audioUrl = new URL(`/voices/${encodeURIComponent(voice.id)}/audio`, apiBaseUrl).toString()
-
   return (
     <section className="relative mb-5 overflow-hidden rounded-xl border border-primary/20 bg-gradient-to-br from-card via-background to-muted p-4 shadow-sm sm:p-5">
       <div className="pointer-events-none absolute -right-10 -top-20 size-56 rounded-full bg-primary/10 blur-3xl" />
@@ -26,8 +21,8 @@ export function FeaturedVoice({
         <div className="relative shrink-0 p-[2px]">
           {/* <VoiceOrb seed={voice.id} size={48} /> */}
           {
-            voice.avatar_url ? (
-              <img src={voice.avatar_url} alt={voice.name} className="w-[50px] h-[50px]" />
+            voice.avatarUrl ? (
+              <img src={voice.avatarUrl} alt={voice.name} className="w-[50px] h-[50px]" />
             ) : (
               <VoiceAvatar seed={voice.id} name={voice.name} className="size-10" />
             )
@@ -53,7 +48,7 @@ export function FeaturedVoice({
           <AudioPreview
             voiceId={voice.id}
             voiceName={voice.name}
-            audioUrl={audioUrl}
+            audioUrl={voice.audioUrl}
             active={active}
             onToggle={onToggle}
             featured

@@ -1,17 +1,16 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { AudioLines, Mic2, Sparkles } from "lucide-react"
+import { AudioLines, Mic2 } from "lucide-react"
 import { Link } from "@/i18n/navigation"
-import type { components } from "@/lib/api/schema"
 import { useVoiceLibraryParams, useVoices } from "@/hooks/use-voices"
+import type { AllVoice } from "@/mappers/all-voices"
 import { FeaturedVoice } from "./featured-voice"
 import { VoiceCard } from "./voice-card"
 import { VoiceFilters } from "./voice-filters"
 import { Skeleton } from "../ui/skeleton"
 
-type Voice = components["schemas"]["VoiceResponse"]
-const EMPTY_VOICES: Voice[] = []
+const EMPTY_VOICES: AllVoice[] = []
 
 export function VoiceLibrary() {
 
@@ -51,7 +50,7 @@ export function VoiceLibrary() {
     setActiveVoiceId((current) => current === voiceId ? null : voiceId)
   }
 
-  function toggleSelection(voice: Voice) {
+  function toggleSelection(voice: AllVoice) {
     void setSelectedVoice(params.voice === voice.id ? null : voice.id)
   }
 

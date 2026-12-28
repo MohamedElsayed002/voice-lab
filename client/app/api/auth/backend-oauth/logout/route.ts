@@ -1,6 +1,5 @@
 import { cookies } from "next/headers"
-
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
+import { apiBaseUrl } from "@/lib/api/base-url"
 
 export async function POST() {
   const cookieStore = await cookies()
@@ -8,7 +7,7 @@ export async function POST() {
 
   let logoutFailed = false
   if (refreshToken) {
-    const response = await fetch(`${apiUrl.replace(/\/$/, "")}/auth/logout`, {
+    const response = await fetch(`${apiBaseUrl.replace(/\/$/, "")}/auth/logout`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: refreshToken }),

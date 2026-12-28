@@ -2,13 +2,9 @@
 
 import { useState } from "react"
 import { Check, Star } from "lucide-react"
-import type { components } from "@/lib/api/schema"
-import { VoiceOrb } from "@/components/shared/voice-orb"
 import { AudioPreview } from "./audio-preview"
 import { VoiceAvatar } from "./voice-avatar"
-import Image from "next/image"
-
-type Voice = components["schemas"]["VoiceResponse"]
+import type { AllVoice } from "@/mappers/all-voices"
 
 export function VoiceCard({
   voice,
@@ -17,7 +13,7 @@ export function VoiceCard({
   selected,
   onSelect,
 }: {
-  voice: Voice
+  voice: AllVoice
   active: boolean
   onToggle: () => void
   selected: boolean
@@ -30,7 +26,7 @@ export function VoiceCard({
       <div className="flex min-w-0 items-start gap-3">
         <div className="bg-gradient-to-br from-violet-500/20 to-cyan-400/10 p-0.5">
           {
-            voice.avatar_url ? <img className="w-[50px] h-[50px] " src={voice.avatar_url} alt={voice.name}  /> : (
+            voice.avatarUrl ? <img className="w-[50px] h-[50px] " src={voice.avatarUrl} alt={voice.name}  /> : (
               <VoiceAvatar seed={voice.id} name={voice.name} className="size-10 rounded-full" />
 
             )
@@ -67,7 +63,7 @@ export function VoiceCard({
         <AudioPreview
           voiceId={voice.id}
           voiceName={voice.name}
-          audioUrl={audioUrlFor(voice.id)}
+          audioUrl={voice.audioUrl}
           active={active}
           onToggle={onToggle}
         />
@@ -85,9 +81,4 @@ export function VoiceCard({
       </div>
     </article>
   )
-}
-
-function audioUrlFor(voiceId: string) {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
-  return new URL(`/voices/${encodeURIComponent(voiceId)}/audio`, baseUrl).toString()
 }

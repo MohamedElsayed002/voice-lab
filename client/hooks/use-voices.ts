@@ -124,7 +124,7 @@ export function useGetUserHistory() {
     queryFn: getUserGenerationHistory,
     refetchInterval: (query) =>
       query.state.data?.some(
-        (item) => item.generation_status === "queued" || item.generation_status === "processing",
+        (item) => item.generationStatus === "queued" || item.generationStatus === "processing",
       )
         ? 3000
         : false,

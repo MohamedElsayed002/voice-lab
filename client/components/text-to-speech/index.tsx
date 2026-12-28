@@ -18,7 +18,7 @@ import { Label } from "../ui/label"
 import { textToSpeechSchema, type TextToSpeechFormValues } from "./form-schema"
 import { textSuggestions } from "./constants"
 import VoiceAudioPlayer from "../single-voice/voice-audio-player"
-import type { Voice } from "../single-voice/types"
+import type { AllVoice } from "@/mappers/all-voices"
 import { toast } from "sonner"
 
 const MAX_TEXT_LENGTH = 2000
@@ -76,24 +76,19 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
   const selectedOpenAIVoice = selectedProvider === "openai" ? openai_voices.find((voice) => voice.name === selectedVoiceId) : undefined
   const selectedElevenLabsVoice = selectedProvider === "elevenlabs" ? elevenlabs.find((voice) => voice.name === selectedVoiceId) : undefined
   
-  const selectedVoice = selectedOpenAIVoice
-    ? ({
-        id: selectedOpenAIVoice.name,
-        user_id: "",
-        name: selectedOpenAIVoice.label,
+  const selectedPresetVoice = selectedOpenAIVoice ?? selectedElevenLabsVoice
+  const selectedVoice: AllVoice | undefined = selectedPresetVoice
+    ? {
+        id: selectedPresetVoice.name,
+        name: selectedPresetVoice.label,
         description: "",
         category: "general",
         language: "en",
         variant: "system",
-        status: "private",
-        reference_text: null,
-        audio_url: "",
-        avatar_url: null,
-        created_at: "",
-      } as Voice)
-    : selectedElevenLabsVoice
-      ? ({ id: selectedElevenLabsVoice.name, user_id: "", name: selectedElevenLabsVoice.label, description: "", category: "general", language: "en", variant: "system", status: "private", reference_text: null, audio_url: "", avatar_url: null, created_at: "" } as Voice)
-      : voicesQuery.data?.find((voice) => voice.id === selectedVoiceId)
+        audioUrl: "",
+        avatarUrl: null,
+      }
+    : voicesQuery.data?.find((voice) => voice.id === selectedVoiceId)
   const textTooLong = text.length > MAX_TEXT_LENGTH
 
   function handleGenerate(values: TextToSpeechFormValues) {
@@ -168,7 +163,7 @@ export const TextToSpeech = ({ voiceId }: { voiceId?: string }) => {
                 {selectedOpenAIVoice || selectedElevenLabsVoice ? (
                   <VoiceOrb seed={selectedVoice.id} size={48} />
                 ) : (
-                  <VoiceAvatar seed={selectedVoice.id} avatar={selectedVoice.avatar_url ?? undefined} name={selectedVoice.name} className="size-12" />
+                  <VoiceAvatar seed={selectedVoice.id} avatar={selectedVoice.avatarUrl ?? undefined} name={selectedVoice.name} className="size-12" />
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{selectedVoice.name}</p>
